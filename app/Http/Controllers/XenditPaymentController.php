@@ -118,6 +118,8 @@ class XenditPaymentController extends Controller
     private function getPaymentMethods($paymentMethod)
     {
         switch ($paymentMethod) {
+            case 'qris':
+                return ['QRIS'];
             case 'card':
                 return ['CREDIT_CARD', 'DEBIT_CARD'];
             case 'e_wallet':
@@ -143,14 +145,14 @@ class XenditPaymentController extends Controller
             $invoiceData = json_decode($invoiceResponse->content(), true);
 
             if (! $invoiceData['success']) {
-                return redirect()->route('payment.show', ['order' => $order->id_order])
+                return redirect()->route('order.receipt', ['order' => $order->id_order])
                     ->with('error', $invoiceData['message']);
             }
 
             // Redirect to Xendit payment page
             return redirect()->away($invoiceData['invoice_url']);
         } catch (Exception $e) {
-            return redirect()->route('payment.show', ['order' => $order->id_order])
+            return redirect()->route('order.receipt', ['order' => $order->id_order])
                 ->with('error', 'Gagal redirect ke pembayaran: '.$e->getMessage());
         }
     }
@@ -161,6 +163,14 @@ class XenditPaymentController extends Controller
     public function callback(Request $request)
     {
         try {
+            $expectedToken = (string) config('services.xendit.callback_token', '');
+            if ($expectedToken !== '') {
+                $receivedToken = (string) $request->header('x-callback-token', '');
+                if (! hash_equals($expectedToken, $receivedToken)) {
+                    return response()->json(['success' => false, 'message' => 'Invalid callback token'], 403);
+                }
+            }
+
             $data = $request->all();
 
             \Log::info('Xendit Callback Received', $data);
@@ -284,14 +294,54 @@ class XenditPaymentController extends Controller
     }
 
     /**
+     * Sync local payment and order status from Xendit Invoice API.
+     */
+    public static function syncInvoiceStatus(Order $order): bool
+    {
+        $payment = Payment::where('id_order', $order->id_order)->first();
+        if (! $payment) {
+            return false;
+        }
+
+        if ($payment->status === 'paid') {
+            if ($order->status_pembayaran !== 'paid') {
+                $order->update(['status_pembayaran' => 'paid', 'paid_at' => $payment->paid_at ?? now()]);
+            }
+
+            return true;
+        }
+
+        $invoiceId = $payment->transaction_id ?: $payment->snap_token;
+        if (! $invoiceId) {
+            return false;
+        }
+
+        Configuration::setXenditKey(config('services.xendit.secret_key'));
+        $invoiceApi = new InvoiceApi;
+        $invoice = $invoiceApi->getInvoiceById($invoiceId);
+        $invoiceStatus = strtoupper((string) $invoice->getStatus());
+
+        if (in_array($invoiceStatus, ['PAID', 'SETTLED'], true)) {
+            $payment->update(['status' => 'paid', 'paid_at' => now()]);
+            $order->update(['status_pembayaran' => 'paid', 'paid_at' => now()]);
+
+            return true;
+        }
+
+        if ($invoiceStatus === 'EXPIRED') {
+            $payment->update(['status' => 'expired']);
+        }
+
+        return false;
+    }
+
+    /**
      * Success callback from Xendit
      */
     public function success(Order $order)
     {
         try {
-            $payment = Payment::where('id_order', $order->id_order)->first();
-
-            if ($payment && $payment->status === 'paid') {
+            if (self::syncInvoiceStatus($order)) {
                 return redirect()->route('order.receipt', $order)->with('success', 'Pembayaran berhasil!');
             }
 

@@ -18,7 +18,7 @@ class PlaylistController extends Controller
             ->orderByRaw('(SELECT COUNT(*) FROM playlist_votes WHERE playlist_id = playlists.id AND vote_type = "upvote") - (SELECT COUNT(*) FROM playlist_votes WHERE playlist_id = playlists.id AND vote_type = "downvote") DESC')
             ->get();
 
-        return view('playlists.index', compact('playlists'));
+        return view('Customerviews.playlists.index', compact('playlists'));
     }
 
     /**
@@ -26,7 +26,7 @@ class PlaylistController extends Controller
      */
     public function create()
     {
-        return view('playlists.create');
+        return view('Customerviews.playlists.create');
     }
 
     /**
@@ -58,7 +58,7 @@ class PlaylistController extends Controller
             $userVote = $playlist->getUserVoteType(Auth::id());
         }
 
-        return view('playlists.show', compact('playlist', 'userVote'));
+        return view('Customerviews.playlists.show', compact('playlist', 'userVote'));
     }
 
     /**
@@ -66,7 +66,7 @@ class PlaylistController extends Controller
      */
     public function edit(Playlist $playlist)
     {
-        return view('playlists.edit', compact('playlist'));
+        return view('Customerviews.playlists.edit', compact('playlist'));
     }
 
     /**

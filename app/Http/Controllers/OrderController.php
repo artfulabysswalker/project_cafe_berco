@@ -338,6 +338,15 @@ class OrderController extends Controller
 
     public function receipt(Order $order)
     {
+        if ($order->status_pembayaran !== 'paid' && $order->payment_method !== 'cash') {
+            try {
+                XenditPaymentController::syncInvoiceStatus($order);
+                $order->refresh();
+            } catch (\Throwable $e) {
+                // Keep rendering receipt even if Xendit API is unreachable
+            }
+        }
+
         $order->load('items.menu');
 
         return view('Customerviews.receipt', compact('order'));

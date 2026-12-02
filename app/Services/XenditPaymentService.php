@@ -124,6 +124,9 @@ class XenditPaymentService
         }
 
         switch ($paymentType) {
+            case 'qris':
+                $methods = ['QRIS'];
+                break;
             case 'card':
                 $methods = ['CREDIT_CARD', 'DEBIT_CARD'];
                 break;

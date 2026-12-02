@@ -1,0 +1,25 @@
+# Dynamic Traefik Configuration for Cafe Berco (Staging)
+# Place on your gateway node under Traefik's dynamic config directory:
+#   cp traefik/cafe-berco.yml.example /path/to/traefik/config/dynamic/cafe-berco.yml
+#
+# Replace:
+#   - `staging.example.com` with your actual staging subdomain
+#   - `<NODE_VPN_IP>:<APP_PORT>` with your target node's VPN IP and APP_PORT
+
+http:
+  routers:
+    cafe-berco-staging:
+      rule: "Host(`staging.example.com`)"
+      entryPoints:
+        - websecure
+      service: cafe-berco-staging-svc
+      middlewares:
+        - security-headers@file
+      tls:
+        certResolver: dns-resolver
+
+  services:
+    cafe-berco-staging-svc:
+      loadBalancer:
+        servers:
+          - url: "http://<NODE_VPN_IP>:<APP_PORT>"

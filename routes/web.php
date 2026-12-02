@@ -48,8 +48,10 @@ use App\Http\Controllers\Admin\ToppingController;
 |--------------------------------------------------------------------------
 */
 
-// Xendit Test Endpoint (no session/db required)
+// Xendit Test Endpoint (local/testing only)
 Route::get('/xendit/test', function () {
+    abort_unless(app()->environment(['local', 'testing']), 404);
+
     try {
         Configuration::setXenditKey(config('services.xendit.secret_key'));
 
@@ -187,8 +189,18 @@ Route::middleware(['customer'])->group(function () {
     Route::get('/order/{order}/receipt', [OrderController::class, 'receipt'])
         ->name('order.receipt');
 
-    // Halaman pembayaran QRIS (Menampilkan QR dari Midtrans)
+    // Halaman pembayaran QRIS (Midtrans utama, fallback otomatis ke Xendit bila Midtrans belum dikonfigurasi)
     Route::get('/order/{order}/qris', function (Order $order) {
+        $midtransKey = (string) config('services.midtrans.server_key', '');
+        $xenditKey = (string) config('services.xendit.secret_key', '');
+
+        $midtransReady = $midtransKey !== '' && $midtransKey !== 'SB-xxxxxxxxxxxxxxxx';
+        $xenditReady = $xenditKey !== '' && $xenditKey !== 'xnd_development_xxxxxxxxxxxxxxxx';
+
+        if (! $midtransReady && $xenditReady) {
+            return redirect()->route('xendit.payment.redirect', $order);
+        }
+
         return view('Customerviews.qris', compact('order'));
     })->name('order.qris');
 

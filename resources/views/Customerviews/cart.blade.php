@@ -19,35 +19,7 @@
 </style>
 @endsection
 
-
-//Add the topping button to Cart
-
-<button
-    type="button"
-    class="btn btn-sm btn-outline-warning"
-    onclick="openToppingModal('{{ $key }}', '{{ $item['id_menu'] ?? $item['menu_id'] }}')"
->
-    <i class="fas fa-plus"></i>
-    Add Topping
-</button>
-
-@if(!empty($item['toppings']))
-    <div class="mt-2">
-        <strong>Selected Toppings:</strong>
-
-        @foreach($item['toppings'] as $topping)
-            <div class="small text-muted">
-                + {{ $topping['nama_topping'] }}
-                ({{ $topping['size'] }} -
-                {{ $topping['quantity'] }} {{ $topping['unit'] }})
-                Rp {{ number_format($topping['harga'], 0, ',', '.') }}
-            </div>
-        @endforeach
-    </div>
-@endif
-
-//Create the topping modal
-<div class="modal fade" id="toppingModal" tabindex="-1">
+<div class="modal fade hidden" id="toppingModal" tabindex="-1" style="display: none;">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
 
@@ -79,8 +51,6 @@
         </div>
     </div>
 </div>
-
-//select one size per topping option
 
 <script>
 let selectedMenuId = null;
