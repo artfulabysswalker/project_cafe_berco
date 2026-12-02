@@ -78,6 +78,15 @@
     </style>
 </head>
 <body class="bg-coffee-cream text-coffee-text antialiased font-sans selection:bg-stone-200">
+    @if (session('error'))
+        <div id="qr-notice-banner" class="bg-amber-100 border-b border-amber-300 text-amber-900 px-4 py-3 text-sm font-medium flex items-center justify-between gap-4">
+            <div class="max-w-7xl mx-auto flex items-center gap-2">
+                <i class="fas fa-qrcode text-amber-700"></i>
+                <span>{{ session('error') }}</span>
+            </div>
+            <button type="button" onclick="document.getElementById('qr-notice-banner').remove()" class="text-amber-700 hover:text-amber-900 font-bold px-2">&times;</button>
+        </div>
+    @endif
 
     {{-- 1. NAVBAR (WARM DARK ESPRESSO) --}}
     <nav class="sticky top-0 z-50 bg-coffee-900/95 backdrop-blur-xs border-b border-white/10 text-white">
