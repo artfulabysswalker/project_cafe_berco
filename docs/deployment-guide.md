@@ -63,7 +63,8 @@ sudo mkdir -p /opt/app-data/cafe-berco/storage /opt/app-data/cafe-berco/db
 ## Security Hardening & Patching
 
 - **PHP & PHP-FPM**: Staging builds apply `docker/php-security.ini` (`expose_php=Off`, `display_errors=Off`, `allow_url_include=Off`, `cgi.fix_pathinfo=0`, strict session cookies) and `docker/php-fpm-security.conf` (disables `exec`, `shell_exec`, `system`, `proc_open`, `popen`, `passthru`, `show_source` for web requests while leaving `php artisan` CLI unaffected).
-- **Container Isolation**: `compose.staging.yml` drops all Linux capabilities (`cap_drop: [ALL]`) with minimal `cap_add`, sets `no-new-privileges:true`, and enforces `pids_limit: 256`.
+- **Container Isolation**: `compose.staging.yml` drops all Linux capabilities (`cap_drop: [ALL]`) with minimal `cap_add` (`CHOWN`, `DAC_OVERRIDE`, `SETGID`, `SETUID`, `NET_BIND_SERVICE` for `app`), sets `no-new-privileges:true`, and enforces `pids_limit: 256`.
+- **QR Code Generation**: `QrCodeRenderer` uses pure-PHP `GDLibRenderer` (`ext-gd`) so table QR PNGs generate without `exec()` or ImageMagick.
 - **CVE Patching**: `./run.sh staging build` passes `--pull` so every rebuild fetches the latest patched `php:8.3-fpm-alpine` and `node:24-alpine` base images (with `npm@latest`).
 
 ## Local Development

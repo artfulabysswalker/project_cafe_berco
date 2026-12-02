@@ -46,3 +46,10 @@ Never commit `.env` files containing real credentials, API keys, or infrastructu
 - **Automatic Fallback**: `GET /order/{order}/qris` in `routes/web.php` checks if `MIDTRANS_SERVER_KEY` is configured; if not, it automatically falls back to Xendit (`xendit.payment.redirect`).
 - **Xendit Webhook (Staging/Prod)**: Register `https://<your-domain>/xendit/payment/callback` under **Settings → Developers → Webhooks (Invoice Paid)** in the Xendit Dashboard, and set `XENDIT_CALLBACK_TOKEN` in `.env` so incoming callbacks are verified with `hash_equals()`.
 - **Diagnostic Route**: `GET /xendit/test` is restricted to `local` and `testing` environments (`404` in `staging`/`production`).
+
+## Access Control (`require.table`)
+
+Customer ordering routes (`/menu`, `/cart`, `/checkout`, `/order`, `/xendit/payment/*`) are protected by `RequireTableSession` (`require.table`):
+- Visitors must either scan a valid table QR/URL token (`/qrcode/scan/{token}`, which sets `order_table_token` in the session) or be logged in as a non-guest user (`Admin`, `Staff`, `Cashier`, or `Customer`).
+- Direct guest access without a table token redirects to `home` with a flash notice banner.
+- Webhook endpoints (`/xendit/payment/callback`, `/webhooks/midtrans`) remain outside `require.table`.
