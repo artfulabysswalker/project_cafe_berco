@@ -97,7 +97,7 @@ Route::get('/', function () {
     return view('Customerviews.welcome', compact('favoriteMenus'));
 })->name('home');
 
-Route::middleware(['restore.guest', 'local.network'])->group(function () {
+Route::middleware(['restore.guest'])->group(function () {
 
     Route::get('/menu', [MenuController::class, 'customerIndex'])
         ->name('menu.index');
@@ -289,12 +289,11 @@ Route::middleware(['customer'])->group(function () {
 // Signature diverifikasi di controller agar mendukung dua mode payload:
 // signed URL (default) maupun encrypted payload.
 Route::get('/qrcode/scan/{token}', [TableQrScanController::class, 'scan'])
-    ->middleware('local.network')
     ->name('customer.qrcode.scan');
 
 Route::get('/qrcode/scan', [TableQrScanController::class, 'scanPayload'])
     ->name('customer.qrcode.scan-payload')
-    ->middleware(['local.network', 'throttle:60,1']);
+    ->middleware(['throttle:60,1']);
 
 /*
 |--------------------------------------------------------------------------
@@ -302,7 +301,7 @@ Route::get('/qrcode/scan', [TableQrScanController::class, 'scanPayload'])
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['restore.guest', 'local.network'])->group(function () {
+Route::middleware(['restore.guest'])->group(function () {
 
     // Cart
     Route::get('/cart', [CartController::class, 'index'])

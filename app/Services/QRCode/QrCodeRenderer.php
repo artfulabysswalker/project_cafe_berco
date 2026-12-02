@@ -4,6 +4,7 @@ namespace App\Services\QRCode;
 
 use BaconQrCode\Common\ErrorCorrectionLevel;
 use BaconQrCode\Encoder\Encoder;
+use BaconQrCode\Renderer\GDLibRenderer;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
@@ -32,30 +33,35 @@ class QrCodeRenderer
         $size = (int) ($options['size'] ?? config('qrcode.size', 256));
         $margin = (int) ($options['margin'] ?? config('qrcode.margin', 4));
         $disk = $options['disk'] ?? config('qrcode.disk', 'public');
+        $ecLevel = (string) ($options['error_correction'] ?? config('qrcode.error_correction', 'M'));
 
-        $svg = $this->renderSvg($data, $size, $margin, (string) ($options['error_correction'] ?? config('qrcode.error_correction', 'M')));
+        if (extension_loaded('gd') && class_exists(GDLibRenderer::class)) {
+            $png = $this->renderPngWithGd($data, $size, $margin, $ecLevel);
+        } else {
+            $svg = $this->renderSvg($data, $size, $margin, $ecLevel);
 
-        [$svgFile, $pngFile] = $this->makeTempFiles();
-        $cleanup = function () use ($svgFile, $pngFile) {
-            @unlink($svgFile);
-            @unlink($pngFile);
-        };
+            [$svgFile, $pngFile] = $this->makeTempFiles();
+            $cleanup = function () use ($svgFile, $pngFile) {
+                @unlink($svgFile);
+                @unlink($pngFile);
+            };
 
-        try {
-            if (file_put_contents($svgFile, $svg) === false) {
-                throw new RuntimeException('Gagal menulis file SVG sementara');
+            try {
+                if (file_put_contents($svgFile, $svg) === false) {
+                    throw new RuntimeException('Gagal menulis file SVG sementara');
+                }
+
+                $png = $this->convertSvgToPng($svgFile, $pngFile);
+            } catch (\Throwable $e) {
+                $cleanup();
+
+                throw $e instanceof RuntimeException
+                    ? $e
+                    : new RuntimeException('Gagal membuat QR Code: '.$e->getMessage(), 0, $e);
             }
 
-            $png = $this->convertSvgToPng($svgFile, $pngFile);
-        } catch (\Throwable $e) {
             $cleanup();
-
-            throw $e instanceof RuntimeException
-                ? $e
-                : new RuntimeException('Gagal membuat QR Code: '.$e->getMessage(), 0, $e);
         }
-
-        $cleanup();
 
         if (Storage::disk($disk)->put($relativePath, $png) !== true) {
             throw new RuntimeException('Gagal menyimpan QR Code ke disk '.$disk);
@@ -68,6 +74,23 @@ class QrCodeRenderer
             'url' => Storage::disk($disk)->url($relativePath),
             'bytes' => strlen($png),
         ];
+    }
+
+    private function renderPngWithGd(string $data, int $size, int $margin, string $ecLevel): string
+    {
+        try {
+            $writer = new Writer(
+                new GDLibRenderer(max(1, $size), max(0, $margin))
+            );
+
+            return $writer->writeString(
+                $data,
+                Encoder::DEFAULT_BYTE_MODE_ENCODING,
+                $this->errorCorrectionLevel($ecLevel)
+            );
+        } catch (\Throwable $e) {
+            throw new RuntimeException('Gagal merender PNG QR Code (GD): '.$e->getMessage(), 0, $e);
+        }
     }
 
     private function renderSvg(string $data, int $size, int $margin, string $ecLevel): string
