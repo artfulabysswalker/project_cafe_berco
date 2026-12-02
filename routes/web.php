@@ -97,7 +97,7 @@ Route::get('/', function () {
     return view('Customerviews.welcome', compact('favoriteMenus'));
 })->name('home');
 
-Route::middleware(['restore.guest'])->group(function () {
+Route::middleware(['restore.guest', 'require.table'])->group(function () {
 
     Route::get('/menu', [MenuController::class, 'customerIndex'])
         ->name('menu.index');
@@ -301,7 +301,7 @@ Route::get('/qrcode/scan', [TableQrScanController::class, 'scanPayload'])
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['restore.guest'])->group(function () {
+Route::middleware(['restore.guest', 'require.table'])->group(function () {
 
     // Cart
     Route::get('/cart', [CartController::class, 'index'])

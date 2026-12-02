@@ -4,6 +4,7 @@ use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\CustomerMiddleware;
 use App\Http\Middleware\GuestModeMiddleware;
 use App\Http\Middleware\IsAdmin;
+use App\Http\Middleware\RequireTableSession;
 use App\Http\Middleware\RestoreGuestMiddleware;
 use App\Http\Middleware\RestrictToLocalNetwork;
 use Illuminate\Foundation\Application;
@@ -45,6 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'guest.mode' => GuestModeMiddleware::class,
             'restore.guest' => RestoreGuestMiddleware::class,
             'local.network' => RestrictToLocalNetwork::class,
+            'require.table' => RequireTableSession::class,
              'session.timeout' => \App\Http\Middleware\SessionTimeout::class,
         ]);
     })

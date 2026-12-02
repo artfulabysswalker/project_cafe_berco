@@ -19,6 +19,7 @@ All notable changes on the `staging` branch are documented in this file.
 - `bootstrap/app.php`: Added configurable `trustProxies` middleware driven by `TRUSTED_PROXIES` for reverse-proxy deployments behind Traefik/Cloudflare.
 - `vite.config.js`: Configured `server.host` (`0.0.0.0`) and `server.hmr.host` (`localhost`) for automatic browser reload inside Docker dev containers.
 - `routes/web.php`: Added automatic Midtrans-to-Xendit fallback on `GET /order/{order}/qris` when `MIDTRANS_SERVER_KEY` is unconfigured, restricted `GET /xendit/test` to `local`/`testing` environments (`404` otherwise), fixed `is_admin` middleware alias typos to `is.admin`, and removed `local.network` from customer/QR routes for public staging testing (keeping webhooks unaffected).
+- `app/Http/Middleware/RequireTableSession.php`: Added `require.table` middleware requiring a verified table QR session (`order_table_token`) or authenticated user on customer ordering routes, redirecting direct visitors to `home` with a flash message.
 - `app/Services/QRCode/QrCodeRenderer.php`: Switched PNG QR rendering to pure-PHP `GDLibRenderer` when `ext-gd` is loaded so QR generation works without `exec()` or ImageMagick.
 - `config/services.php`: Added `xendit.callback_token` (`XENDIT_CALLBACK_TOKEN`) for webhook verification.
 
