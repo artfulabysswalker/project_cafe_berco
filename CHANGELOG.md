@@ -18,7 +18,7 @@ All notable changes on the `staging` branch are documented in this file.
 ### Changed
 - `bootstrap/app.php`: Added configurable `trustProxies` middleware driven by `TRUSTED_PROXIES` for reverse-proxy deployments behind Traefik/Cloudflare.
 - `vite.config.js`: Configured `server.host` (`0.0.0.0`) and `server.hmr.host` (`localhost`) for automatic browser reload inside Docker dev containers.
-- `routes/web.php`: Added automatic Midtrans-to-Xendit fallback on `GET /order/{order}/qris` when `MIDTRANS_SERVER_KEY` is unconfigured, and restricted `GET /xendit/test` to `local`/`testing` environments (`404` otherwise).
+- `routes/web.php`: Added automatic Midtrans-to-Xendit fallback on `GET /order/{order}/qris` when `MIDTRANS_SERVER_KEY` is unconfigured, restricted `GET /xendit/test` to `local`/`testing` environments (`404` otherwise), and fixed `is_admin` middleware alias typos to `is.admin`.
 - `config/services.php`: Added `xendit.callback_token` (`XENDIT_CALLBACK_TOKEN`) for webhook verification.
 
 ### Fixed

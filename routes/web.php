@@ -410,7 +410,7 @@ Route::middleware(['auth','session.timeout'])->group(function () {
 
 Route::prefix('admin')
     ->name('admin.')
-    ->middleware(['auth', 'is_admin'])
+    ->middleware(['auth', 'is.admin'])
     ->group(function () {
         Route::resource('toppings', ToppingController::class)
             ->except(['show']);
@@ -444,7 +444,7 @@ Route::middleware(['admin.staff'])->group(function () {
     Route::get('/staff', [StaffController::class, 'index'])
         ->name('admin.staffoption.index');
 
-    Route::middleware(['is_admin'])->group(function () {
+    Route::middleware(['is.admin'])->group(function () {
         Route::get('/staff/create', [StaffController::class, 'create'])
             ->name('admin.staffoption.create');
 
@@ -721,7 +721,7 @@ Route::middleware(['admin.staff'])->group(function () {
     })->name('admin.config.tax-discount');
 
     // Analytics & Reports (Owner only)
-    Route::middleware(['is_admin'])->prefix('analytics')->name('admin.analytics.')->group(function () {
+    Route::middleware(['is.admin'])->prefix('analytics')->name('admin.analytics.')->group(function () {
         Route::get('/', [AnalyticsController::class, 'dashboard'])
             ->name('dashboard');
         Route::get('/products', [AnalyticsController::class, 'productReport'])
@@ -731,7 +731,7 @@ Route::middleware(['admin.staff'])->group(function () {
     });
 
     // Meja & QR Code (Admin only)
-    Route::middleware(['is_admin'])->prefix('admin/tables')->name('admin.tables.')->group(function () {
+    Route::middleware(['is.admin'])->prefix('admin/tables')->name('admin.tables.')->group(function () {
         Route::get('/', [TableQrCodeController::class, 'index'])
             ->name('index');
 
