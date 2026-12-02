@@ -1,4 +1,3 @@
-+
 # Laravel core
 /vendor
 /node_modules
@@ -7,6 +6,7 @@
 .env
 .env.*
 !.env.example
+!.env.staging.example
 
 # Laravel storage
 /storage/*.key
@@ -21,7 +21,7 @@
 /bootstrap/cache/*.json
 
 # Vite / Build files
-/public/build/////////*
+/public/build/*
 /public/hot
 
 # IDE / Editor
