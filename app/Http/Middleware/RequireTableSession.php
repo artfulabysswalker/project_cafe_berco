@@ -13,7 +13,9 @@ class RequireTableSession
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (auth()->check() || $request->session()->has('order_table_token')) {
+        $user = auth()->user();
+
+        if ($request->session()->has('order_table_token') || ($user && ! $user->is_guest)) {
             return $next($request);
         }
 
