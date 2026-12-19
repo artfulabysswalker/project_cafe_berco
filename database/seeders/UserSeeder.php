@@ -23,7 +23,7 @@ class UserSeeder extends Seeder
             [
                 'name' => 'Admin Berco / Owner',
                 'email' => 'admin@bercocafe.com',
-                'password' => Hash::make('adminberco123'),
+                'password' => Hash::make((string) env('SEED_ADMIN_PASSWORD', 'Berco-2026-Owner#Change')),
                 'id_role' => $adminRole->id_role,
                 'status' => 'active',
             ]
@@ -35,19 +35,19 @@ class UserSeeder extends Seeder
                 'username' => 'dery',
                 'name' => 'Dery',
                 'email' => 'dery@bercocafe.com',
-                'password' => '123456',
+                'password' => env('SEED_CASHIER_PASSWORD', 'Berco-2026-Kasir#Change'),
             ],
             [
                 'username' => 'robin',
                 'name' => 'Robin',
                 'email' => 'robin@bercocafe.com',
-                'password' => '123456',
+                'password' => env('SEED_CASHIER_PASSWORD', 'Berco-2026-Kasir#Change'),
             ],
             [
                 'username' => 'nikita',
                 'name' => 'Nikita',
                 'email' => 'nikita@bercocafe.com',
-                'password' => '123456',
+                'password' => env('SEED_CASHIER_PASSWORD', 'Berco-2026-Kasir#Change'),
             ],
         ];
 
@@ -70,7 +70,7 @@ class UserSeeder extends Seeder
             [
                 'name' => 'Customer One',
                 'email' => 'user1@bercocafe.com',
-                'password' => Hash::make('password'),
+                'password' => Hash::make((string) env('SEED_CUSTOMER_PASSWORD', 'Berco-2026-Pelanggan#Change')),
                 'id_role' => $customerRole->id_role,
                 'status' => 'active',
             ]

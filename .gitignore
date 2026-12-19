@@ -39,3 +39,6 @@ Thumbs.db
 /phpunit.result.cache
 
 .history
+# Dev artifacts (bukan bagian dari production)
+/cafebarco
+/allfiles.txt

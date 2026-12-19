@@ -34,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'customer' => CustomerMiddleware::class,
             'admin.staff' => AdminMiddleware::class,
             'is.admin' => IsAdmin::class,
+            'is_admin' => IsAdmin::class,
             'guest.mode' => GuestModeMiddleware::class,
             'restore.guest' => RestoreGuestMiddleware::class,
             'local.network' => RestrictToLocalNetwork::class,

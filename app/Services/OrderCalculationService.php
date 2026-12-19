@@ -45,12 +45,24 @@ class OrderCalculationService
         $profitMargin = $finalTotal - $costOfGoods;
 
         return [
-            'subtotal' => $subtotal,
-            'tax_amount' => $taxAmount,
-            'discount_amount' => $discountAmount,
-            'final_total' => $finalTotal,
-            'profit_margin' => $profitMargin,
+            'subtotal' => $this->toMoney($subtotal),
+            'tax_amount' => $this->toMoney($taxAmount),
+            'discount_amount' => $this->toMoney($discountAmount),
+            'final_total' => $this->toMoney($finalTotal),
+            'profit_margin' => $this->toMoney($profitMargin),
         ];
+    }
+
+    /**
+     * Normalkan nilai moneter ke integer rupiah.
+     *
+     * MySQL mengembalikan DECIMAL sebagai float/string, sedangkan SQLite
+     * bisa mengembalikan int; tanpa normalisasi hasil perhitungan berbeda
+     * tipe antar driver database.
+     */
+    private function toMoney($value): int
+    {
+        return (int) round((float) $value);
     }
 
     /**
@@ -105,9 +117,9 @@ class OrderCalculationService
         $availableDiscounts = DiscountScheme::getValidSchemes($subtotal);
 
         return [
-            'subtotal' => $subtotal,
+            'subtotal' => $this->toMoney($subtotal),
             'tax_config' => $activeTax,
-            'tax_amount' => $taxAmount,
+            'tax_amount' => $this->toMoney($taxAmount),
             'available_discounts' => $availableDiscounts,
             'items_count' => $cartItems->count(),
         ];

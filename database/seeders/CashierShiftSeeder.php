@@ -28,16 +28,28 @@ class CashierShiftSeeder extends Seeder
 
         $users = [];
         foreach ($staffMembers as $username => $data) {
-            $users[$username] = User::updateOrCreate(
+            // Gunakan firstOrCreate: akun kasir resmi harus mempertahankan
+            // password kuat dari UserSeeder (env SEED_CASHIER_PASSWORD),
+            // bukan menimputkan password lemah "123456" pada setiap seed.
+            $user = User::firstOrCreate(
                 ['username' => $username],
                 [
                     'name' => $data['name'],
                     'email' => $data['email'],
-                    'password' => Hash::make('123456'),
+                    'password' => Hash::make((string) env('SEED_CASHIER_PASSWORD', 'Berco-2026-Kasir#Change')),
                     'id_role' => $cashierRole->id_role,
                     'status' => 'active',
                 ]
             );
+
+            if (! $user->wasRecentlyCreated) {
+                $user->update([
+                    'id_role' => $cashierRole->id_role,
+                    'status' => 'active',
+                ]);
+            }
+
+            $users[$username] = $user;
         }
 
         $today = Carbon::today();

@@ -90,13 +90,13 @@
             <div class="flex gap-2 bg-zinc-100 rounded-full p-1.5 mb-6">
                 <button type="button" 
                         @click="tab = 'login'" 
-                        :class="tab === 'login' ? 'bg-white text-[#78350F] shadow-sm font-bold' : 'text-zinc-500 hover:text-zinc-800 font-medium'"
+                        :class="tab === 'login' ? 'bg-white text-[#78350F] shadow-sm font-bold' : 'text-zinc-600 hover:text-zinc-800 font-medium'"
                         class="w-1/2 text-center py-2.5 rounded-full transition-all flex items-center justify-center text-xs md:text-sm">
                     <i class="fas fa-sign-in-alt mr-2"></i>Login
                 </button>
                 <button type="button" 
                         @click="tab = 'register'" 
-                        :class="tab === 'register' ? 'bg-white text-[#78350F] shadow-sm font-bold' : 'text-zinc-500 hover:text-zinc-800 font-medium'"
+                        :class="tab === 'register' ? 'bg-white text-[#78350F] shadow-sm font-bold' : 'text-zinc-600 hover:text-zinc-800 font-medium'"
                         class="w-1/2 text-center py-2.5 rounded-full transition-all flex items-center justify-center text-xs md:text-sm">
                     <i class="fas fa-user-plus mr-2"></i>Daftar
                 </button>
@@ -107,7 +107,7 @@
             {{-- ======================================================== --}}
             <div x-show="tab === 'login'" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 transform scale-95" x-transition:enter-end="opacity-100 transform scale-100">
                 <h2 class="text-xl md:text-2xl font-bold mb-1 text-[#422006]">Selamat Datang Kembali</h2>
-                <p class="text-zinc-500 mb-6 text-xs">Login dengan akun Anda untuk memesan kopi favorit</p>
+                <p class="text-zinc-600 mb-6 text-xs">Login dengan akun Anda untuk memesan kopi favorit</p>
 
                 {{-- Login Form --}}
                 <form action="{{ route('login') }}" method="POST" class="space-y-4">
@@ -134,7 +134,7 @@
                                 <i class="fas fa-lock text-[#78350F] text-xs"></i>
                                 Password
                             </label>
-                            <a href="{{ route('password.request') }}" class="text-[11px] text-zinc-400 hover:text-orange-700 font-medium transition">
+                            <a href="{{ route('password.request') }}" class="text-[11px] text-zinc-500 hover:text-orange-700 font-medium transition">
                                 Lupa Password?
                             </a>
                         </div>
@@ -179,7 +179,7 @@
                     <div class="absolute inset-0 flex items-center">
                         <div class="w-full border-t border-zinc-100"></div>
                     </div>
-                    <span class="relative px-3 bg-white text-zinc-400 text-[10px] uppercase font-mono tracking-wider">atau</span>
+                    <span class="relative px-3 bg-white text-zinc-500 text-[10px] uppercase font-mono tracking-wider">atau</span>
                 </div>
 
                 {{-- Guest Login --}}
@@ -209,7 +209,7 @@
             {{-- ======================================================== --}}
             <div x-show="tab === 'register'" x-cloak x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 transform scale-95" x-transition:enter-end="opacity-100 transform scale-100">
                 <h2 class="text-xl md:text-2xl font-bold mb-1 text-[#422006]">Buat Akun Baru</h2>
-                <p class="text-zinc-500 mb-6 text-xs">Bergabung untuk mengumpulkan poin reward & diskon loyalty!</p>
+                <p class="text-zinc-600 mb-6 text-xs">Bergabung untuk mengumpulkan poin reward & diskon loyalty!</p>
 
                 {{-- Register Form --}}
                 <form action="{{ route('register') }}" method="POST" class="space-y-4">

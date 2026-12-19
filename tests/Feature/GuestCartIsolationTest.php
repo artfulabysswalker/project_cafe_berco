@@ -42,6 +42,18 @@ class GuestCartIsolationTest extends TestCase
         ]);
     }
 
+    /**
+     * Jumlah item keranjang untuk satu user.
+     *
+     * Catatan: SUM() di MySQL mengembalikan string DECIMAL, sedangkan SQLite
+     * mengembalikan int, jadi hasilnya di-cast agar assertion sama di
+     * kedua driver.
+     */
+    private function cartQuantity(int $userId): int
+    {
+        return (int) CartItem::where('user_id', $userId)->sum('quantity');
+    }
+
     public function test_each_session_gets_its_own_guest_user()
     {
         $service = app(GuestSessionService::class);
@@ -92,7 +104,7 @@ class GuestCartIsolationTest extends TestCase
             ->assertOk();
 
         $guestA = auth()->id();
-        $this->assertSame(2, CartItem::where('user_id', $guestA)->sum('quantity'));
+        $this->assertSame(2, $this->cartQuantity($guestA));
 
         // Perangkat B: sesi baru, harus punya keranjang kosong
         $this->newDevice();
@@ -130,8 +142,8 @@ class GuestCartIsolationTest extends TestCase
         $this->assertNotSame($guestAtTableOne, $guestAtTableTwo);
 
         // Tiap perangkat hanya melihat pesanannya sendiri
-        $this->assertSame(1, CartItem::where('user_id', $guestAtTableOne)->sum('quantity'));
-        $this->assertSame(3, CartItem::where('user_id', $guestAtTableTwo)->sum('quantity'));
+        $this->assertSame(1, $this->cartQuantity($guestAtTableOne));
+        $this->assertSame(3, $this->cartQuantity($guestAtTableTwo));
     }
 
     public function test_orders_from_two_devices_are_linked_to_the_right_guest()
