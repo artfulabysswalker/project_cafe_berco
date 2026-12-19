@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\TableQrCode;
 use App\Models\User;
 use App\Services\QrCodeService;
+use App\Services\QRCode\QrCodeRenderer;
 use BaconQrCode\Common\ErrorCorrectionLevel;
 use BaconQrCode\Encoder\Encoder;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
@@ -384,15 +385,15 @@ test('failed rendering leaves no orphan png behind', function () {
     $this->actingAs(adminUser());
     $meja = Meja::factory()->create();
 
-    config()->set('qrcode.magick_path', '/nonexistent/magick');
-    config()->set('qrcode.magick_fallbacks', ['/nonexistent/magick']);
+    app()->instance(QrCodeRenderer::class, new class extends QrCodeRenderer {
+        public function generatePng(string $data, string $relativePath, array $options = []): array
+        {
+            throw new \RuntimeException('Simulated render failure');
+        }
+    });
 
-    try {
-        app(QrCodeService::class)->generateForTable($meja->id_meja);
-        $this->fail('Expected TableQrCodeException');
-    } catch (TableQrCodeException $e) {
-        expect($e->getMessage())->toContain('Gagal menyimpan file QR Code');
-    }
+    expect(fn () => app(QrCodeService::class)->generateForTable($meja->id_meja))
+        ->toThrow(TableQrCodeException::class);
 
     // Tidak ada record tersimpan
     expect(TableQrCode::forTable($meja->id_meja)->count())->toBe(0);
@@ -403,7 +404,7 @@ test('failed rendering leaves no orphan png behind', function () {
     expect($files)->toBeEmpty();
 });
 
-test('generation fails loudly when imagemagick is unavailable', function () {
+test('generation falls back to native png when imagemagick is unavailable', function () {
     $this->actingAs(adminUser());
     $meja = Meja::factory()->create();
 
@@ -412,7 +413,16 @@ test('generation fails loudly when imagemagick is unavailable', function () {
 
     $this->post(route('admin.tables.qrcode.generate', $meja->id_meja))
         ->assertRedirect()
-        ->assertSessionHasErrors('error');
+        ->assertSessionHasNoErrors();
+
+    $qr = TableQrCode::forTable($meja->id_meja)->latest('version')->first();
+
+    expect($qr)->not->toBeNull();
+
+    $path = Storage::disk('public')->path($qr->image_path);
+
+    expect(file_exists($path))->toBeTrue()
+        ->and(str_starts_with(file_get_contents($path), "\x89PNG\r\n\x1a\n"))->toBeTrue();
 });
 
 test('revoke removes the png from disk', function () {

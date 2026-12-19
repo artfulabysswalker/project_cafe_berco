@@ -19,9 +19,10 @@ class QrCodeRenderer
     /**
      * Render payload QR Code lalu simpan sebagai PNG di disk yang diminta.
      *
-     * BaconQrCode hanya bisa menghasilkan SVG secara pure-PHP, jadi file SVG
-     * SVG-nya dikonversi ke PNG memakai ImageMagick CLI (ext-gd/imagick tidak
-     * diperlukan di mesin ini).
+     * BaconQrCode hanya menghasilkan SVG secara pure-PHP. Konversi ke PNG
+     * memakai ImageMagick bila tersedia, tetapi otomatis difallback ke
+     * encoder PNG native (pure PHP, tanpa ekstensi GD/Imagick/ImageMagick)
+     * sehingga fitur QR Code tetap berjalan di server tanpa binary eksternal.
      */
     public function generatePng(string $data, string $relativePath, array $options = []): array
     {
@@ -41,12 +42,23 @@ class QrCodeRenderer
             @unlink($pngFile);
         };
 
+        $ecLevel = (string) ($options['error_correction'] ?? config('qrcode.error_correction', 'M'));
+
         try {
             if (file_put_contents($svgFile, $svg) === false) {
                 throw new RuntimeException('Gagal menulis file SVG sementara');
             }
 
-            $png = $this->convertSvgToPng($svgFile, $pngFile);
+            try {
+                $png = $this->convertSvgToPng($svgFile, $pngFile);
+            } catch (\Throwable $e) {
+                // ImageMagick tidak terpasang/gagal: pakai encoder PNG native.
+                Log::warning('ImageMagick tidak tersedia, memakai fallback PNG native QR', [
+                    'error' => $e->getMessage(),
+                ]);
+
+                $png = $this->renderPng($data, $size, $margin, $ecLevel);
+            }
         } catch (\Throwable $e) {
             $cleanup();
 
@@ -88,6 +100,76 @@ class QrCodeRenderer
         } catch (\Throwable $e) {
             throw new RuntimeException('Gagal merender SVG QR Code: '.$e->getMessage(), 0, $e);
         }
+    }
+
+    /**
+     * Encode PNG grayscale langsung dari matriks QR (pure PHP).
+     *
+     * Dipakai sebagai fallback saat ImageMagick tidak tersedia, sehingga
+     * generator QR Code tidak bergantung pada binary eksternal.
+     */
+    private function renderPng(string $data, int $size, int $margin, string $ecLevel): string
+    {
+        $size = max(1, $size);
+        $margin = max(0, $margin);
+
+        try {
+            $matrix = Encoder::encode($data, $this->errorCorrectionLevel($ecLevel))->getMatrix();
+            $modules = $matrix->getWidth();
+
+            $quiet = min($margin, intdiv($size, 8));
+            $scale = intdiv($size - 2 * $quiet, $modules);
+            if ($scale < 1) {
+                $quiet = 0;
+                $scale = intdiv($size, $modules);
+            }
+            if ($scale < 1) {
+                throw new RuntimeException('Kanvas QR terlalu kecil untuk '.$modules.' module');
+            }
+
+            $total = $modules * $scale + 2 * $quiet;
+            $offset = intdiv($size - $total, 2);
+
+            $raw = '';
+            for ($y = 0; $y < $size; $y++) {
+                $raw .= "\0";
+                $moduleY = intdiv($y - $offset, $scale);
+
+                for ($x = 0; $x < $size; $x++) {
+                    $moduleX = intdiv($x - $offset, $scale);
+                    $black = $moduleX >= 0 && $moduleY >= 0
+                        && $moduleX < $modules && $moduleY < $modules
+                        && $matrix->get($moduleX, $moduleY) === 1;
+
+                    $raw .= $black ? "\x00" : "\xFF";
+                }
+            }
+
+            return $this->encodePng($raw, $size, $size);
+        } catch (\Throwable $e) {
+            throw new RuntimeException('Gagal merender PNG QR Code: '.$e->getMessage(), 0, $e);
+        }
+    }
+
+    /**
+     * Tulis PNG grayscale 8-bit dari baris mentah (filter 0 per baris).
+     */
+    private function encodePng(string $raw, int $width, int $height): string
+    {
+        $ihdr = pack('NNCCCCC', $width, $height, 8, 0, 0, 0, 0);
+
+        return "\x89PNG\r\n\x1a\n"
+            .$this->pngChunk('IHDR', $ihdr)
+            .$this->pngChunk('IDAT', gzcompress($raw, 9))
+            .$this->pngChunk('IEND', '');
+    }
+
+    /**
+     * Satu chunk PNG: panjang, type, data, CRC-32.
+     */
+    private function pngChunk(string $type, string $data): string
+    {
+        return pack('N', strlen($data)).$type.$data.pack('N', crc32($type.$data));
     }
 
     private function errorCorrectionLevel(string $level): ErrorCorrectionLevel

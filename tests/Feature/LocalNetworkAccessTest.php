@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Meja;
+use App\Models\Menu;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\QrCodeService;
@@ -58,13 +59,27 @@ class LocalNetworkAccessTest extends TestCase
     }
 
     #[DataProvider('publicAddressProvider')]
-    public function test_customer_menu_is_blocked_from_public_addresses(string $ip)
+    public function test_customer_menu_is_public_from_public_addresses(string $ip)
     {
         $this->makeGuestUser();
 
         $this->withServerVariables(['REMOTE_ADDR' => $ip])
             ->get('/menu')
-            ->assertForbidden();
+            ->assertOk();
+    }
+
+    public function test_menu_detail_is_public_from_public_addresses()
+    {
+        $menu = Menu::create([
+            'nama_menu' => 'Menu Publik',
+            'harga' => 15000,
+            'stok' => 10,
+            'status_tersedia' => 1,
+        ]);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '8.8.8.8'])
+            ->get(route('menu.show', $menu))
+            ->assertOk();
     }
 
     public function test_cart_and_checkout_are_blocked_from_public_addresses()

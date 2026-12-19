@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\TableQrCodeController;
 use App\Http\Controllers\Admin\TaxConfigurationController;
 use App\Http\Controllers\Api\LoginApiController;
 use App\Http\Controllers\Customer\CartController;
+use App\Http\Controllers\Customer\CartToppingController;
 use App\Http\Controllers\Customer\FavoriteController;
 use App\Http\Controllers\Customer\MenuController;
 use App\Http\Controllers\Customer\TableQrScanController;
@@ -48,8 +49,17 @@ use App\Http\Controllers\Admin\ToppingController;
 |--------------------------------------------------------------------------
 */
 
-// Xendit Test Endpoint (no session/db required)
+/*
+| Xendit Test Endpoint (debugging)
+|
+| Hanya untuk admin di environment non-produksi. Di production endpoint
+| disembunyikan (404) agar konfigurasi payment gateway tidak bocor publik.
+*/
 Route::get('/xendit/test', function () {
+    if (app()->isProduction()) {
+        abort(404);
+    }
+
     try {
         Configuration::setXenditKey(config('services.xendit.secret_key'));
 
@@ -68,7 +78,7 @@ Route::get('/xendit/test', function () {
             'message' => 'Error: '.$e->getMessage(),
         ], 500);
     }
-})->name('xendit.test')->withoutMiddleware([VerifyCsrfToken::class]);
+})->name('xendit.test')->middleware(['auth', 'is.admin']);
 
 // Midtrans payment notification (webhook): tanpa auth & CSRF, keamanan
 // ditjamin oleh verifikasi signature_key SHA512 di backend.
@@ -95,7 +105,7 @@ Route::get('/', function () {
     return view('Customerviews.welcome', compact('favoriteMenus'));
 })->name('home');
 
-Route::middleware(['restore.guest', 'local.network'])->group(function () {
+Route::middleware(['restore.guest'])->group(function () {
 
     Route::get('/menu', [MenuController::class, 'customerIndex'])
         ->name('menu.index');

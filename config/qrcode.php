@@ -29,7 +29,10 @@ return [
     'base_url' => rtrim((string) env('QR_CODE_BASE_URL', ''), '/'),
 
     /**
-     * BaconQrCode hanya menghasilkan SVG, jadi PNG dibuat lewat ImageMagick CLI.
+     * BaconQrCode hanya menghasilkan SVG, jadi PNG dibuat lewat ImageMagick CLI
+     * bila tersedia. QrCodeRenderer otomatis fallback ke encoder PNG native
+     * (pure PHP) saat ImageMagick tidak ada, jadi MAGICK_PATH tidak wajib.
+     *
      * Fallback dipakai bila path di atas tidak tersedia.
      */
     'magick_path' => env('MAGICK_PATH', '/usr/bin/magick'),

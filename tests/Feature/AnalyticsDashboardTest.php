@@ -582,17 +582,14 @@ test('yearly period with no data returns 12 months of zeros', function () {
 });
 
 test('datePartExpression produces correct SQL for mysql driver without requiring real mysql connection', function () {
+    $originalConnection = config('database.default');
+    $baseConnection = config('database.connections.'.config('database.default'));
+
     config([
-        'database.connections.mysql_dummy' => [
+        'database.connections.mysql_dummy' => array_merge($baseConnection, [
             'driver' => 'mysql',
-            'host' => '127.0.0.1',
-            'database' => 'test',
-            'username' => 'test',
-            'password' => '',
-            'charset' => 'utf8mb4',
-            'collation' => 'utf8mb4_unicode_ci',
-            'prefix' => '',
-        ],
+            'database' => $baseConnection['database'] ?? ':memory:',
+        ]),
         'database.default' => 'mysql_dummy',
     ]);
 
@@ -623,22 +620,18 @@ test('datePartExpression produces correct SQL for mysql driver without requiring
     expect($dailySql)->toContain('HOUR(tanggal)')
         ->and($dailySql)->not->toContain('strftime');
 
-    // Restore testing connection
-    config(['database.default' => 'sqlite']);
+    config(['database.default' => $originalConnection]);
 });
 
 test('datePartExpression produces correct SQL for mariadb driver', function () {
+    $originalConnection = config('database.default');
+    $baseConnection = config('database.connections.'.config('database.default'));
+
     config([
-        'database.connections.mariadb_dummy' => [
+        'database.connections.mariadb_dummy' => array_merge($baseConnection, [
             'driver' => 'mariadb',
-            'host' => '127.0.0.1',
-            'database' => 'test',
-            'username' => 'test',
-            'password' => '',
-            'charset' => 'utf8mb4',
-            'collation' => 'utf8mb4_unicode_ci',
-            'prefix' => '',
-        ],
+            'database' => $baseConnection['database'] ?? ':memory:',
+        ]),
         'database.default' => 'mariadb_dummy',
     ]);
 
@@ -650,8 +643,7 @@ test('datePartExpression produces correct SQL for mariadb driver', function () {
     $hourExpr = $method->invoke($controller, 'tanggal', 'hour');
     expect($hourExpr)->toBe('HOUR(tanggal)');
 
-    // Restore testing connection
-    config(['database.default' => 'sqlite']);
+    config(['database.default' => $originalConnection]);
 });
 
 // =====================================================================

@@ -167,6 +167,8 @@ class AnalyticsController extends Controller
             ->get();
 
         return $paymentMethods->map(function ($item) {
+            $item->transaction_count = (int) $item->transaction_count;
+            $item->total_revenue = (int) $item->total_revenue;
             $item->payment_method_label = match ($item->payment_method) {
                 'cash' => 'Tunai',
                 'credit' => 'Kredit',
@@ -257,6 +259,11 @@ class AnalyticsController extends Controller
 
         // Attach menu details and calculate margin based on HPP
         return $topProducts->map(function ($item, $index) {
+            $item->total_sold = (int) $item->total_sold;
+            $item->total_revenue = (int) $item->total_revenue;
+            $item->total_cost = (int) $item->total_cost;
+            $item->times_ordered = (int) $item->times_ordered;
+
             $menu = Menu::find($item->id_menu);
             $item->rank = $index + 1;
             $item->menu_name = $menu->nama_menu ?? 'Unknown';

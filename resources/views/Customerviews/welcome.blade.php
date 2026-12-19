@@ -197,6 +197,17 @@
                 ['name' => 'Beef Rice Bowl Teriyaki', 'cat' => 'Main Course', 'price' => 28000, 'img' => 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=600&auto=format&fit=crop', 'badge' => 'Chef Choice', 'desc' => 'Irisan daging sapi lembut saus teriyaki di atas nasi hangat.']
             ];
             $baseList = (!empty($favoriteMenus) && $favoriteMenus->count() > 0) ? $favoriteMenus : collect($demoFavorites);
+            // Fallback gambar unik per menu (bukan satu URL untuk semua kartu)
+            $fallbackImages = [
+                'https://images.unsplash.com/photo-1509042239860-f550ce710b93?q=80&w=600&auto=format&fit=crop',
+                'https://images.unsplash.com/photo-1511920170033-f8396924c348?q=80&w=600&auto=format&fit=crop',
+                'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?q=80&w=600&auto=format&fit=crop',
+                'https://images.unsplash.com/photo-1442512595331-e89e73853f31?q=80&w=600&auto=format&fit=crop',
+                'https://images.unsplash.com/photo-1524350876685-274059332603?q=80&w=600&auto=format&fit=crop',
+                'https://images.unsplash.com/photo-1559050356-971c3d5d5435?q=80&w=600&auto=format&fit=crop',
+                'https://images.unsplash.com/photo-1572442389015-76f3a5195a3c?q=80&w=600&auto=format&fit=crop',
+                'https://images.unsplash.com/photo-1498804103079-a6351b050096?q=80&w=600&auto=format&fit=crop',
+            ];
             // Duplikat 2x untuk loop infinite yang mulus tanpa jeda
             $slidingList = $baseList->concat($baseList)->concat($baseList);
         @endphp
@@ -209,7 +220,12 @@
                         $isObj = is_object($item);
                         $name = $isObj ? ($item->nama_menu ?? $item['name']) : $item['name'];
                         $price = $isObj ? ($item->harga ?? $item['price']) : $item['price'];
-                        $img = ($isObj && !empty($item->gambar_menu)) ? asset('storage/' . $item->gambar_menu) : ($isObj ? ($item['img'] ?? 'https://images.unsplash.com/photo-1541167760496-1628856ab772?q=80&w=600&auto=format&fit=crop') : $item['img']);
+                        $key = $isObj ? ($item->id_menu ?? md5((string) $name)) : md5((string) $name);
+                        $img = ($isObj && !empty($item->gambar_menu))
+                            ? asset('storage/' . $item->gambar_menu)
+                            : ($isObj
+                                ? ($item['img'] ?? $fallbackImages[abs(crc32((string) $key)) % count($fallbackImages)])
+                                : $item['img']);
                         $cat = $isObj ? ($item->kategori?->nama_kategori ?? 'Specialty') : $item['cat'];
                         $badge = $isObj ? ($item['badge'] ?? 'Specialty') : $item['badge'];
                         $desc = $isObj ? ($item->deskripsi ?? ($item['desc'] ?? 'Racikan menu barista dengan bahan baku premium.')) : $item['desc'];
