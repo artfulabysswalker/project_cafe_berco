@@ -788,7 +788,8 @@ Route::middleware(['admin.staff'])->group(function () {
     Route::get('/requests', [PasswordResetRequestController::class, 'index'])
         ->name('admin.requests');
 
-    Route::put('/requests/{id_user}/reset', [PasswordResetRequestController::class, 'resetDefault'])
+    Route::put('/requests/{resetRequest}/reset', [PasswordResetRequestController::class, 'resetDefault'])
+        ->whereNumber('resetRequest')
         ->name('admin.requests.reset');
 
 });

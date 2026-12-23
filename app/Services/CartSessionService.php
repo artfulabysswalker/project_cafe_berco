@@ -125,6 +125,25 @@ class CartSessionService
     }
 
     /**
+     * Total quantity across ALL temperature variants of a menu in the session cart.
+     *
+     * Stock is per menu, not per variant: 1 Hot + 1 Ice of the same menu
+     * still consumes 2 portions of the menu's stock.
+     */
+    private function totalQuantityForMenu(array $cart, int $menuId): int
+    {
+        $total = 0;
+
+        foreach ($cart as $item) {
+            if ((int) ($item['menu_id'] ?? 0) === $menuId) {
+                $total += (int) ($item['quantity'] ?? 0);
+            }
+        }
+
+        return $total;
+    }
+
+    /**
      * Add menu item with specific temperature variant to cart session
      */
     public function addItem(int $menuId, int $quantity = 1, ?string $temperature = null, ?string $note = null): array
@@ -156,12 +175,15 @@ class CartSessionService
         $currentQty = isset($cart[$itemKey]) ? (int) $cart[$itemKey]['quantity'] : 0;
         $newQty = $currentQty + $quantity;
 
-        // Stock check
+        // Stock check: count every variant of the menu (Hot + Ice), not just the variant being added
         $availableStock = $menu->stok ?? 999;
-        if ($availableStock < $newQty) {
+        $totalForMenu = $this->totalQuantityForMenu($cart, $menu->id_menu);
+        $newTotalForMenu = $totalForMenu + $quantity;
+
+        if ($newTotalForMenu > $availableStock) {
             return [
                 'success' => false,
-                'message' => 'Stok menu "'.$menu->nama_menu.'" tidak mencukupi (Sisa stok: '.$availableStock.' porsi).',
+                'message' => 'Stok menu "'.$menu->nama_menu.'" tidak mencukupi. Total semua varian (Hot + Ice) menjadi '.$newTotalForMenu.' porsi, stok hanya '.$availableStock.' porsi.',
             ];
         }
 
@@ -271,12 +293,15 @@ class CartSessionService
             return $this->removeItem($matchedKey);
         }
 
-        // Stock validation
+        // Stock validation: aggregate every variant of the menu (Hot + Ice)
         $availableStock = $menu ? ($menu->stok ?? 999) : 999;
-        if ($newQty > $availableStock) {
+        $totalForMenu = $this->totalQuantityForMenu($cart, (int) $item['menu_id']);
+        $newTotalForMenu = $totalForMenu - $currentQty + $newQty;
+
+        if ($newTotalForMenu > $availableStock) {
             return [
                 'success' => false,
-                'message' => 'Maksimal pesanan menu ini adalah '.$availableStock.' porsi.',
+                'message' => 'Maksimal total pesanan menu "'.$item['name'].'" adalah '.$availableStock.' porsi (semua varian Hot + Ice).',
                 'current_quantity' => $currentQty,
             ];
         }

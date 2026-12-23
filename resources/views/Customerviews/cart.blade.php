@@ -19,8 +19,10 @@
 </style>
 @endsection
 
-//Create the topping modal
-<div class="modal fade" id="toppingModal" tabindex="-1">
+{{-- Modal pemilihan topping: disembunyikan secara default dan hanya ditampilkan --}}
+{{-- saat tombol topping diklik (dihasilkan oleh openToppingModal). --}}
+@section('modals')
+<div class="modal fade" id="toppingModal" tabindex="-1" style="display:none;" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
 
@@ -52,8 +54,9 @@
         </div>
     </div>
 </div>
+@endsection
 
-//select one size per topping option
+{{-- select one size per topping option --}}
 
 <script>
 let selectedMenuId = null;
@@ -72,7 +75,6 @@ function openToppingModal(cartItem, menuId) {
 
             if (!toppings.length) {
                 list.innerHTML = '<p>No toppings available.</p>';
-                return;
             }
 
             toppings.forEach(topping => {
@@ -315,6 +317,16 @@ function saveToppings() {
                                                 <i class="fas fa-plus text-[9px]"></i>
                                             </button>
                                         </div>
+
+                                        {{-- Topping trigger (beverage only) --}}
+                                        @if($itemMenu->has_temperature_option)
+                                            <button type="button"
+                                                onclick="openToppingModal('{{ $itemKey }}', {{ $itemMenu->id_menu }})"
+                                                class="w-7 h-7 rounded-lg text-stone-400 hover:text-terracotta hover:bg-terracotta/10 flex items-center justify-center transition-colors"
+                                                title="Atur topping">
+                                                <i class="fas fa-pizza-slice text-xs"></i>
+                                            </button>
+                                        @endif
 
                                         {{-- Delete Button --}}
                                         <button type="button" 

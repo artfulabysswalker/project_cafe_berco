@@ -35,8 +35,8 @@
                         <td>{{ $request->created_at->format('d/m/Y H:i') }}</td>
                         <td>
                             @if($request->status == 'pending')
-                                <form method="POST" action="{{ route('admin.requests.reset', $request->id_user) }}" 
-                                      style="display:inline;" onsubmit="return confirm('Reset password user ini ke default (123456)?')">
+                                <form method="POST" action="{{ route('admin.requests.reset', $request->id) }}"
+                                      style="display:inline;" onsubmit="return confirm('Reset password user ini dengan password acak baru?')">
                                     @csrf
                                     @method('PUT')
                                     <button type="submit" class="btn btn-sm btn-success">

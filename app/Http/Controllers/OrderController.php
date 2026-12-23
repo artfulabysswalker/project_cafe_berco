@@ -227,9 +227,14 @@ class OrderController extends Controller
 
         $validated = $request->validated();
 
-        // 1. Stock validation before creating order
-        foreach ($cartItems as $item) {
-            $menu = $item->menu;
+        // 1. Stock validation before creating order.
+        // Stock is per menu, so aggregate all temperature variants (Hot + Ice)
+        // per menu before comparing with the available stock.
+        $stockByMenu = $cartItems->groupBy('menu_id');
+
+        foreach ($stockByMenu as $menuItems) {
+            $menu = $menuItems->first()->menu;
+
             if (! $menu) {
                 return response()->json([
                     'success' => false,
@@ -237,10 +242,12 @@ class OrderController extends Controller
                 ], 400);
             }
 
-            if ($menu->stok < $item->quantity) {
+            $totalQuantity = $menuItems->sum('quantity');
+
+            if ($menu->stok < $totalQuantity) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Stok menu "'.$menu->nama_menu.'" tidak mencukupi (Sisa stok: '.$menu->stok.' unit).',
+                    'message' => 'Stok menu "'.$menu->nama_menu.'" tidak mencukupi. Total semua varian (Hot + Ice): '.$totalQuantity.' porsi, stok: '.$menu->stok.' unit.',
                 ], 400);
             }
         }
