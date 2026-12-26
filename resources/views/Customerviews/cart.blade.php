@@ -3,6 +3,9 @@
 @section('title', 'Keranjang Belanja — Cafe Berco')
 
 @section('styles')
+{{-- Bootstrap 5 for the topping picker modal (markup uses Bootstrap modal classes) --}}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
 <style>
     .cart-item-row {
         transition: all 0.3s ease;
@@ -19,7 +22,7 @@
 </style>
 @endsection
 
-//Create the topping modal
+{{-- Topping picker modal --}}
 <div class="modal fade" id="toppingModal" tabindex="-1">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
@@ -53,63 +56,122 @@
     </div>
 </div>
 
-//select one size per topping option
+{{-- Topping picker: one checkbox per available size --}}
 
 <script>
 let selectedMenuId = null;
+let toppingModal = null;
+
+function getToppingModal() {
+    if (!toppingModal) {
+        toppingModal = new bootstrap.Modal(document.getElementById('toppingModal'));
+    }
+    return toppingModal;
+}
+
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+function setToppingSaving(saving) {
+    const saveBtn = document.querySelector('#toppingModal .btn-warning');
+    if (!saveBtn) return;
+
+    saveBtn.disabled = saving;
+    saveBtn.innerHTML = saving
+        ? '<i class="fas fa-spinner fa-spin"></i> Saving...'
+        : 'Save Toppings';
+}
+
+function retryToppingLoad() {
+    openToppingModal(
+        document.getElementById('toppingCartItem').value,
+        selectedMenuId
+    );
+}
+
+function renderToppingOptions(toppings) {
+    const list = document.getElementById('toppingList');
+    const saveBtn = document.querySelector('#toppingModal .btn-warning');
+
+    if (!toppings.length) {
+        list.innerHTML = '<div class="alert alert-info py-2 mb-0">No toppings available for this menu.</div>';
+        if (saveBtn) {
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'No Toppings';
+        }
+        return;
+    }
+
+    let html = '';
+
+    toppings.forEach(topping => {
+        html += '<div class="border rounded p-3 mb-3">';
+        html += `<h6 class="mb-2">${escapeHtml(topping.name)}</h6>`;
+
+        topping.sizes.forEach(size => {
+            html += `
+                <label class="border rounded p-2 d-flex justify-content-between align-items-center mb-2">
+                    <span>
+                        <input type="checkbox" class="topping-size" value="${size.id}">
+                        ${escapeHtml(size.size)} (${Number(size.quantity)} ${escapeHtml(size.unit)})
+                    </span>
+                    <strong>Rp ${Number(size.price).toLocaleString('id-ID')}</strong>
+                </label>
+            `;
+        });
+
+        html += '</div>';
+    });
+
+    list.innerHTML = html;
+
+    if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = 'Save Toppings';
+    }
+}
 
 function openToppingModal(cartItem, menuId) {
     document.getElementById('toppingCartItem').value = cartItem;
     selectedMenuId = menuId;
 
     const list = document.getElementById('toppingList');
-    list.innerHTML = '<p>Loading toppings...</p>';
+    const saveBtn = document.querySelector('#toppingModal .btn-warning');
 
-    fetch(`{{ route('cart.toppings.available') }}?menu_id=${menuId}`)
-        .then(response => response.json())
-        .then(toppings => {
-            list.innerHTML = '';
+    list.innerHTML = '<div class="text-center py-4 text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Loading toppings...</div>';
 
-            if (!toppings.length) {
-                list.innerHTML = '<p>No toppings available.</p>';
-                return;
+    if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+    }
+
+    getToppingModal().show();
+
+    fetch(`{{ route('cart.toppings.available') }}?menu_id=${encodeURIComponent(menuId)}`, {
+        headers: { 'Accept': 'application/json' }
+    })
+        .then(response => response.json().then(data => ({ ok: response.ok, data })))
+        .then(({ ok, data }) => {
+            if (!ok) {
+                throw new Error(data.message || 'Failed to load toppings.');
             }
-
-            toppings.forEach(topping => {
-                let sizes = '';
-
-                topping.sizes.forEach(size => {
-                    sizes += `
-                        <label class="border rounded p-2 d-flex
-                            justify-content-between align-items-center mb-2">
-                            <span>
-                                <input type="checkbox"
-                                    class="topping-size"
-                                    value="${size.id}">
-                                ${size.size}
-                                (${size.quantity} ${size.unit})
-                            </span>
-                            <strong>
-                                Rp ${Number(size.harga).toLocaleString('id-ID')}
-                            </strong>
-                        </label>
-                    `;
-                });
-
-                list.innerHTML += `
-                    <div class="border rounded p-3 mb-3">
-                        <h6>${topping.nama_topping}</h6>
-                        ${sizes}
-                    </div>
-                `;
-            });
-
-            new bootstrap.Modal(
-                document.getElementById('toppingModal')
-            ).show();
+            renderToppingOptions(data);
         })
-        .catch(() => {
-            list.innerHTML = '<p>Failed to load toppings.</p>';
+        .catch(error => {
+            list.innerHTML = '<div class="alert alert-danger py-2 mb-0">' +
+                escapeHtml(error.message || 'Failed to load toppings.') +
+                '<br><button type="button" class="btn btn-sm btn-outline-danger mt-2" onclick="retryToppingLoad()">Retry</button></div>';
+
+            if (saveBtn) {
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = 'Save Toppings';
+            }
         });
 }
 
@@ -119,6 +181,8 @@ function saveToppings() {
     const sizeIds = Array.from(
         document.querySelectorAll('.topping-size:checked')
     ).map(input => input.value);
+
+    setToppingSaving(true);
 
     fetch(`/cart/${encodeURIComponent(cartItem)}/toppings`, {
         method: 'POST',
@@ -131,16 +195,27 @@ function saveToppings() {
             size_ids: sizeIds
         })
     })
-    .then(response => response.json())
-    .then(data => {
-        if (!data.success) {
-            alert(data.message || 'Failed to save toppings.');
-            return;
-        }
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(data.message || 'Failed to save toppings.');
+            }
+            return data;
+        })
+        .then(data => {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('toppingModal'));
+            if (modal) modal.hide();
 
-        location.reload();
-    })
-    .catch(() => alert('Something went wrong.'));
+            if (typeof showToast === 'function') {
+                showToast(data.message || 'Toppings updated.', 'success', null);
+            }
+
+            location.reload();
+        })
+        .catch(error => {
+            setToppingSaving(false);
+            alert(error.message || 'Something went wrong.');
+        });
 }
 </script>
 
@@ -281,6 +356,38 @@ function saveToppings() {
                                                        onchange="saveItemNote('{{ $itemKey }}', this.value)"
                                                 />
                                             </div>
+                                        </div>
+
+                                        {{-- Selected toppings + picker --}}
+                                        <div class="pt-1">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <span class="text-[11px] font-mono text-ink-muted">
+                                                    <i class="fas fa-layer-group text-[10px] mr-1"></i>Toppings
+                                                </span>
+                                                <button type="button"
+                                                        onclick="openToppingModal('{{ $itemKey }}', {{ $item->menu_id }})"
+                                                        class="text-[11px] font-mono font-semibold text-terracotta hover:underline">
+                                                    {{ empty($item->toppings) ? 'Tambah topping' : 'Atur topping' }}
+                                                </button>
+                                            </div>
+
+                                            @if(!empty($item->toppings))
+                                                <div class="mt-1 space-y-0.5">
+                                                    @foreach($item->toppings as $topping)
+                                                        <div class="flex items-center justify-between gap-2 text-[11px] font-mono">
+                                                            <span class="text-ink-muted">
+                                                                + {{ $topping['name'] }}
+                                                                <span class="text-stone-400">
+                                                                    ({{ $topping['size'] }}, {{ $topping['size_quantity'] }} {{ $topping['unit'] }})
+                                                                </span>
+                                                            </span>
+                                                            <span class="text-ink">
+                                                                Rp {{ number_format($topping['price'] * $topping['addons'], 0, ',', '.') }}
+                                                            </span>
+                                                        </div>
+                                                    @endforeach
+                                                </div>
+                                            @endif
                                         </div>
                                     </div>
                                 </div>
@@ -518,6 +625,7 @@ function saveToppings() {
 @endsection
 
 @section('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
 const CSRF_TOKEN = '{{ csrf_token() }}';
 

@@ -6,6 +6,7 @@ use App\Models\CartItem;
 use App\Models\DiscountScheme;
 use App\Models\Menu;
 use App\Models\TaxConfiguration;
+use App\Models\ToppingSize;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -65,6 +66,7 @@ class CartSessionService
                             'category' => $dbItem->menu->categoryRelation?->nama_kategori ?? $dbItem->menu->category ?? 'Menu',
                             'series' => $dbItem->menu->series,
                             'stok' => (int) ($dbItem->menu->stok ?? 50),
+                            'toppings' => [],
                         ];
                     }
                 }
@@ -83,6 +85,7 @@ class CartSessionService
         $rawCart = $this->getRawCart();
         $menuIds = array_column($rawCart, 'menu_id');
         $menus = Menu::whereIn('id_menu', $menuIds)->with('categoryRelation')->get()->keyBy('id_menu');
+        $sizeModels = $this->loadToppingSizeModels($rawCart);
 
         $items = collect();
 
@@ -98,7 +101,12 @@ class CartSessionService
             }
             $unitPrice = (float) $menu->getPriceForTemperature($temp);
             $qty = (int) ($item['quantity'] ?? 1);
-            $subtotal = $unitPrice * $qty;
+
+            // Topping prices always come from the database, never from the
+            // session payload, so a stale or tampered session cannot change them.
+            [$toppingLines, $toppingsTotal] = $this->resolveToppings($item, $sizeModels);
+
+            $subtotal = round(($unitPrice * $qty) + $toppingsTotal, 2);
 
             $items->push((object) [
                 'id' => $key,
@@ -114,6 +122,8 @@ class CartSessionService
                 'note' => $item['note'] ?? null,
                 'subtotal' => $subtotal,
                 'subtotal_formatted' => 'Rp '.number_format($subtotal, 0, ',', '.'),
+                'toppings' => $toppingLines,
+                'toppings_total' => $toppingsTotal,
                 'image' => $item['image'] ?? ($menu->foto ? asset('storage/'.$menu->foto) : null),
                 'category' => $menu->categoryRelation?->nama_kategori ?? $menu->category ?? 'Menu',
                 'series' => $menu->series,
@@ -122,6 +132,75 @@ class CartSessionService
         }
 
         return $items;
+    }
+
+    /**
+     * Load every topping size referenced by the session cart in one query.
+     *
+     * @param  array<string, array>  $rawCart
+     * @return Collection<int, ToppingSize>
+     */
+    protected function loadToppingSizeModels(array $rawCart): Collection
+    {
+        $ids = [];
+
+        foreach ($rawCart as $item) {
+            foreach ($item['toppings'] ?? [] as $line) {
+                if (! empty($line['id_topping_size'])) {
+                    $ids[(int) $line['id_topping_size']] = true;
+                }
+            }
+        }
+
+        if ($ids === []) {
+            return collect();
+        }
+
+        return ToppingSize::with('topping')
+            ->whereIn('id', array_keys($ids))
+            ->get()
+            ->keyBy('id');
+    }
+
+    /**
+     * Resolve topping lines against the database and total them up.
+     *
+     * @return array{0: array<int, array>, 1: float}
+     */
+    protected function resolveToppings(array $rawItem, Collection $sizeModels): array
+    {
+        $lines = [];
+        $total = 0.0;
+
+        foreach ($rawItem['toppings'] ?? [] as $line) {
+            $size = $sizeModels->get((int) ($line['id_topping_size'] ?? 0));
+
+            if (! $size) {
+                // The size was deleted; drop it so the total never contains a
+                // phantom charge for a product that no longer exists.
+                continue;
+            }
+
+            $addons = max(1, (int) ($line['addons'] ?? 1));
+            $price = (float) $size->price;
+            $lineTotal = round($price * $addons, 2);
+
+            $total += $lineTotal;
+
+            $lines[] = [
+                'id_topping' => (int) $size->topping_id,
+                'id_topping_size' => (int) $size->id,
+                'name' => $size->topping?->name ?? (string) ($line['name'] ?? 'Topping'),
+                'size' => $size->size,
+                'size_quantity' => (float) $size->quantity,
+                'unit' => $size->unit,
+                'price' => $price,
+                'addons' => $addons,
+                'line_total' => $lineTotal,
+            ];
+        }
+
+        return [$lines, round($total, 2)];
     }
 
     /**
@@ -182,6 +261,7 @@ class CartSessionService
             'category' => $menu->categoryRelation?->nama_kategori ?? $menu->category ?? 'Menu',
             'series' => $menu->series,
             'stok' => $availableStock,
+            'toppings' => [],
         ];
 
         Session::put(self::SESSION_KEY, $cart);
@@ -282,11 +362,15 @@ class CartSessionService
         }
 
         $unitPrice = $menu ? (float) $menu->getPriceForTemperature($item['temperature'] ?? null) : (float) $item['price'];
-        $itemSubtotal = $unitPrice * $newQty;
+
+        $sizeModels = $this->loadToppingSizeModels([$matchedKey => $item]);
+        [$toppingLines, $toppingsTotal] = $this->resolveToppings($item, $sizeModels);
+        $itemSubtotal = round(($unitPrice * $newQty) + $toppingsTotal, 2);
 
         $cart[$matchedKey]['quantity'] = $newQty;
         $cart[$matchedKey]['price'] = $unitPrice;
         $cart[$matchedKey]['subtotal'] = $itemSubtotal;
+        $cart[$matchedKey]['toppings'] = $toppingLines;
 
         Session::put(self::SESSION_KEY, $cart);
 

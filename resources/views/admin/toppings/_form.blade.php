@@ -1,4 +1,3 @@
-```blade
 @php
     $sizes = [
         'small' => 'Small',
@@ -96,7 +95,7 @@
     {{-- Size and Pricing --}}
     <div class="bg-white border border-stone-200 rounded-xl overflow-hidden">
         <div class="px-6 py-4 border-b border-stone-200">
-            <h3 class="text-sm font-semibold text-stone-900">Size & Pricing</h3>
+            <h3 class="text-sm font-semibold text-stone-900">Size &amp; Pricing</h3>
             <p class="text-xs text-stone-500 mt-1">Set the quantity, unit, and additional price for each size.</p>
         </div>
 
@@ -216,9 +215,8 @@
             type="submit"
             class="px-5 py-2.5 rounded-lg bg-[#C27835] text-white text-xs font-mono hover:bg-[#A96228] transition-colors shadow-sm"
         >
-            <i class="fas fa-save mr-2"></i>{{ strtoupper($buttonText) }}
+            <i class="fas fa-save mr-2"></i>{{ strtoupper($buttonText ?? 'Save') }}
         </button>
     </div>
 
 </div>
-```

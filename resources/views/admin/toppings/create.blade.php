@@ -1,126 +1,42 @@
-@extends('layouts.admin')
+@extends('dashboard')
+
+@section('page-title', 'Add Topping')
+@section('breadcrumb', 'Toppings')
 
 @section('content')
+<div class="space-y-6">
 
-<div class="container-fluid">
-
-    <h2 class="mb-4">Add New Topping</h2>
-
-    <div class="card shadow-sm">
-        <div class="card-body">
-
-            <form action="{{ route('admin.toppings.store') }}"
-                  method="POST"
-                  enctype="multipart/form-data">
-
-                @csrf
-
-                <div class="mb-3">
-                    <label class="form-label">Topping Name</label>
-
-                    <input
-                        type="text"
-                        name="nama_topping"
-                        class="form-control"
-                        value="{{ old('nama_topping') }}"
-                        required
-                    >
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Topping Image</label>
-
-                    <input
-                        type="file"
-                        name="foto"
-                        class="form-control"
-                        accept="image/*"
-                    >
-                </div>
-
-                <hr>
-
-                <h5 class="mb-3">Topping Sizes</h5>
-
-                @foreach(['Small', 'Medium', 'Large'] as $index => $size)
-
-                    <div class="border rounded p-3 mb-3">
-
-                        <h6>{{ $size }}</h6>
-
-                        <input type="hidden"
-                               name="sizes[{{ $index }}][size]"
-                               value="{{ $size }}">
-
-                        <div class="row">
-
-                            <div class="col-md-4 mb-2">
-                                <label>Quantity</label>
-                                <input
-                                    type="number"
-                                    name="sizes[{{ $index }}][quantity]"
-                                    class="form-control"
-                                    min="0"
-                                    step="any"
-                                    required
-                                >
-                            </div>
-
-                            <div class="col-md-4 mb-2">
-                                <label>Unit</label>
-                                <select
-                                    name="sizes[{{ $index }}][unit]"
-                                    class="form-select"
-                                    required
-                                >
-                                    <option value="g">Gram (g)</option>
-                                    <option value="ml">Milliliter (ml)</option>
-                                </select>
-                            </div>
-
-                            <div class="col-md-4 mb-2">
-                                <label>Price (Rp)</label>
-                                <input
-                                    type="number"
-                                    name="sizes[{{ $index }}][harga]"
-                                    class="form-control"
-                                    min="0"
-                                    required
-                                >
-                            </div>
-
-                        </div>
-                    </div>
-
-                @endforeach
-
-                <div class="mb-3">
-                    <label>Status</label>
-
-                    <select name="status_tersedia" class="form-select">
-                        <option value="1">Available</option>
-                        <option value="0">Out of Stock</option>
-                    </select>
-                </div>
-
-                <div class="d-flex justify-content-end gap-2">
-
-                    <a href="{{ route('admin.toppings.index') }}"
-                       class="btn btn-secondary">
-                        Cancel
-                    </a>
-
-                    <button class="btn btn-warning">
-                        Save Topping
-                    </button>
-
-                </div>
-
-            </form>
-
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h2 class="text-2xl font-semibold text-stone-900 tracking-tight">Add Topping</h2>
+            <p class="text-xs font-mono text-stone-500 mt-1">
+                Create a topping with three sizes, individual prices, and menu assignments.
+            </p>
         </div>
+
+        <a href="{{ route('admin.toppings.index') }}"
+           class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-stone-300 bg-white text-xs font-mono text-stone-700 hover:bg-stone-100 transition-colors">
+            <i class="fas fa-arrow-left"></i>
+            Back to toppings
+        </a>
     </div>
 
-</div>
+    @if ($errors->any())
+        <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+            <p class="font-semibold mb-1">Please fix the following errors:</p>
+            <ul class="list-disc list-inside space-y-0.5">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
+    <form action="{{ route('admin.toppings.store') }}"
+          method="POST"
+          enctype="multipart/form-data">
+        @csrf
+        @include('admin.toppings._form', ['topping' => null, 'buttonText' => 'Save Topping'])
+    </form>
+</div>
 @endsection

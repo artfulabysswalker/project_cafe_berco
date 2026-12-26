@@ -8,6 +8,7 @@ use App\Http\Requests\StoreOrderRequest;
 use App\Models\Meja;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrderItemTopping;
 use App\Models\TableQrCode;
 use App\Models\User;
 use App\Services\CartSessionService;
@@ -131,6 +132,21 @@ class OrderController extends Controller
     {
         $dateTime = $dateTime ?? now();
         $subtotal = $cartItems->sum(function ($item) {
+            // Cart items expose a final subtotal that already includes topping
+            // prices. Fall back to the legacy calculation for any caller that
+            // passes a bare item, so no code path can drop topping prices.
+            if (is_array($item)) {
+                if (isset($item['subtotal'])) {
+                    return (float) $item['subtotal'];
+                }
+
+                return (float) ($item['price'] ?? 0) * (int) ($item['quantity'] ?? 1);
+            }
+
+            if (isset($item->subtotal)) {
+                return (float) $item->subtotal;
+            }
+
             $price = isset($item->price) ? $item->price : (isset($item->unit_price) ? $item->unit_price : ($item->menu ? $item->menu->getPriceForTemperature($item->temperature ?? null) : 0));
 
             return $price * $item->quantity;
@@ -301,17 +317,30 @@ class OrderController extends Controller
             $itemUnitPrice = $menu->getPriceForTemperature($item->temperature ?? null);
             $itemHpp = $menu->getHppForTemperature($item->temperature ?? null);
 
-            OrderItem::create([
+            $orderItem = OrderItem::create([
                 'id_order' => $order->id_order,
                 'id_menu' => $menu->id_menu,
                 'quantity' => $item->quantity,
                 'notes' => $item->note,
-                'subtotal' => $itemUnitPrice * $item->quantity,
+                'subtotal' => $item->subtotal ?? ($itemUnitPrice * $item->quantity),
                 'hpp' => $itemHpp,
                 'hpp_at_sale' => $itemHpp,
                 'temperature' => $item->temperature ?? null,
                 'note' => $item->note ?? null,
             ]);
+
+            // Snapshot every topping price at sale time so later catalogue
+            // price changes cannot alter a completed order.
+            foreach ($item->toppings ?? [] as $topping) {
+                OrderItemTopping::create([
+                    'id_order_item' => $orderItem->id,
+                    'id_topping' => $topping['id_topping'],
+                    'id_topping_size' => $topping['id_topping_size'],
+                    'quantity' => $topping['addons'] ?? 1,
+                    'unit' => $topping['unit'],
+                    'harga' => $topping['price'],
+                ]);
+            }
 
             // Deduct stock automatically
             $menu->decrementStock($item->quantity);
@@ -338,7 +367,7 @@ class OrderController extends Controller
 
     public function receipt(Order $order)
     {
-        $order->load('items.menu');
+        $order->load('items.menu', 'items.toppings.topping', 'items.toppings.size');
 
         return view('Customerviews.receipt', compact('order'));
     }
