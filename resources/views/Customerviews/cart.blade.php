@@ -22,8 +22,10 @@
 </style>
 @endsection
 
-{{-- Topping picker modal --}}
-<div class="modal fade" id="toppingModal" tabindex="-1">
+{{-- Modal pemilihan topping: disembunyikan secara default dan hanya ditampilkan --}}
+{{-- saat tombol topping diklik (dihasilkan oleh openToppingModal). --}}
+@section('modals')
+<div class="modal fade" id="toppingModal" tabindex="-1" style="display:none;" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
 
@@ -55,6 +57,8 @@
         </div>
     </div>
 </div>
+@endsection
+
 {{-- Topping picker: one checkbox per available size --}}
 
 <script>

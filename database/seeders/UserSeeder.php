@@ -18,15 +18,20 @@ class UserSeeder extends Seeder
         $customerRole = Role::firstOrCreate(['role_name' => 'Customer']);
 
         // 2. Akun Resmi Admin / Owner
-        $admin = User::updateOrCreate(
-            ['username' => 'admin'],
+        //
+        // Password TIDAK ikut pencarian/update: akun yang sudah ada harus
+        // mempertahankan password yang sudah diganti (misalnya kasir/admin
+        // yang ganti password sendiri). Password hanya diinisialisasi saat
+        // akun pertama dibuat.
+        $admin = $this->upsertUser(
+            'admin',
             [
                 'name' => 'Admin Berco / Owner',
                 'email' => 'admin@bercocafe.com',
-                'password' => Hash::make((string) env('SEED_ADMIN_PASSWORD', 'Berco-2026-Owner#Change')),
                 'id_role' => $adminRole->id_role,
                 'status' => 'active',
-            ]
+            ],
+            (string) env('SEED_ADMIN_PASSWORD', 'Berco-2026-Owner#Change')
         );
 
         // 3. Set Akun Resmi Kasir (Dery, Robin, Nikita)
@@ -52,28 +57,28 @@ class UserSeeder extends Seeder
         ];
 
         foreach ($officialCashiers as $cashierData) {
-            User::updateOrCreate(
-                ['username' => $cashierData['username']],
+            $this->upsertUser(
+                $cashierData['username'],
                 [
                     'name' => $cashierData['name'],
                     'email' => $cashierData['email'],
-                    'password' => Hash::make($cashierData['password']),
                     'id_role' => $cashierRole->id_role,
                     'status' => 'active',
-                ]
+                ],
+                $cashierData['password']
             );
         }
 
         // 4. Akun Pelanggan Resmi (Customer)
-        User::updateOrCreate(
-            ['username' => 'user1'],
+        $this->upsertUser(
+            'user1',
             [
                 'name' => 'Customer One',
                 'email' => 'user1@bercocafe.com',
-                'password' => Hash::make((string) env('SEED_CUSTOMER_PASSWORD', 'Berco-2026-Pelanggan#Change')),
                 'id_role' => $customerRole->id_role,
                 'status' => 'active',
-            ]
+            ],
+            (string) env('SEED_CUSTOMER_PASSWORD', 'Berco-2026-Pelanggan#Change')
         );
 
         // 5. Hapus Akun Dummy Duplikat Lama dengan aman (Reassign FK relasi agar integritas database tetap terjaga)
@@ -104,5 +109,22 @@ class UserSeeder extends Seeder
 
             $dummy->delete();
         }
+    }
+
+    /**
+     * Simpan atau perbarui profil akun resmi tanpa menyentuh password.
+     * Password hanya dihash dan disimpan saat akun pertama dibuat.
+     */
+    private function upsertUser(string $username, array $profile, string $plainPassword): User
+    {
+        $user = User::where('username', $username)->first();
+
+        if ($user) {
+            $user->update($profile);
+
+            return $user;
+        }
+
+        return User::create(['username' => $username] + $profile + ['password' => Hash::make($plainPassword)]);
     }
 }

@@ -75,13 +75,13 @@ class UnifiedLoginController extends Controller
 
             $request->session()->regenerate();
 
-            // Check if admin or staff
+            // Admin & kasir -> dashboard POS; customer -> menu (konsisten dengan GET /)
             if ($user->isAdmin() || $user->isStaff()) {
-                return redirect()->intended(route('dashboard', absolute: false))->with('success', 'Selamat datang, '.$user->name.'!');
+                return redirect()->route('dashboard')->with('success', 'Selamat datang, '.$user->name.'!');
             }
 
             // Regular customer
-            return redirect()->intended(route('dashboard', absolute: false))->with('success', 'Login berhasil!');
+            return redirect()->route('menu.index')->with('success', 'Login berhasil!');
         }
 
         throw ValidationException::withMessages([

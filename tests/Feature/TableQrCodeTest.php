@@ -506,27 +506,37 @@ test('the stored png really encodes the signed url', function () {
         $this->markTestSkipped('ImageMagick tidak tersedia di environment ini; perbandingan PNG tidak dapat dijalankan.');
     }
 
-    $magickCommand = escapeshellarg($magick);
-    $magickBinary = strtolower(basename($magick));
-    $isMagickV7 = str_contains($magickBinary, 'magick') && ! str_contains($magickBinary, 'convert');
-    $convertCommand = $magickCommand.($isMagickV7 ? ' convert' : '');
-    exec($convertCommand.' -density 300 '.escapeshellarg($tmpSvg).' -background none '.escapeshellarg($tmpPng).' 2>&1', $out, $code);
+    try {
+        $isMagickV7 = str_contains(strtolower(basename($magick)), 'magick')
+            && ! str_contains(strtolower(basename($magick)), 'convert');
+        $magickCommand = escapeshellarg($magick);
+        $convertCommand = $magickCommand.($isMagickV7 ? ' convert' : '');
 
-    $storedPath = Storage::disk('public')->path($qr->image_path);
+        exec($convertCommand.' -density 300 '.escapeshellarg($tmpSvg).' -background none '.escapeshellarg($tmpPng).' 2>&1', $out, $code);
 
-    // %# = signature berbasis piksel, jadi perbandingan tahan beda metadata PNG
-    $identifyCommand = $isMagickV7 ? $magickCommand.' identify' : 'identify';
-    exec($identifyCommand.' -format "%#" '.escapeshellarg($storedPath), $storedSig, $storedCode);
-    exec($identifyCommand.' -format "%#" '.escapeshellarg($tmpPng), $refSig, $refCode);
+        expect($code)->toBe(0, 'ImageMagick gagal mengonversi SVG (kode exit: '.$code.'). Pastikan ImageMagick dan rsvg-convert/librsvg2-bin terpasang.');
+        expect(file_exists($tmpPng))->toBeTrue('PNG pembanding tidak dibuat setelah konversi SVG; cek log konversi dan instalasi rsvg-convert/librsvg2-bin.');
 
-    unlink($tmpSvg);
-    unlink($tmpPng);
+        $storedPath = Storage::disk('public')->path($qr->image_path);
 
-    expect($code)->toBe(0, 'ImageMagick gagal mengonversi SVG');
-    expect($storedCode)->toBe(0);
-    expect($refCode)->toBe(0);
-    expect(trim(implode('', $storedSig)))
-        ->toBe(trim(implode('', $refSig)), 'PNG yang tersimpan berbeda dari QR atas signed URL');
+        // %# = signature berbasis piksel, jadi perbandingan tahan beda metadata PNG
+        $identifyCommand = $isMagickV7 ? $magickCommand.' identify' : 'identify';
+        exec($identifyCommand.' -format "%#" '.escapeshellarg($storedPath), $storedSig, $storedCode);
+        exec($identifyCommand.' -format "%#" '.escapeshellarg($tmpPng), $refSig, $refCode);
+
+        expect($storedCode)->toBe(0, 'identify gagal membaca PNG yang tersimpan.');
+        expect($refCode)->toBe(0, 'identify gagal membaca PNG pembanding.');
+        expect(trim(implode('', $storedSig)))
+            ->toBe(trim(implode('', $refSig)), 'PNG yang tersimpan berbeda dari QR atas signed URL');
+    } finally {
+        // Bersihkan file sementara hanya bila ada; jangan unlink() file yang tidak dibuat.
+        if (file_exists($tmpSvg)) {
+            unlink($tmpSvg);
+        }
+        if (file_exists($tmpPng)) {
+            unlink($tmpPng);
+        }
+    }
 });
 
 test('image path falls back to the token layout when not stored', function () {

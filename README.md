@@ -15,14 +15,44 @@ Untuk mencoba dan menguji sistem secara lokal, silakan akses halaman login berik
 
 ### 📋 Kredensial Akun Default
 
-| Peran (Role) | Email / Username | Password Default | Cakupan Hak Akses |
+| Peran (Role) | Email / Username | Password | Cakupan Hak Akses |
 | :--- | :--- | :--- | :--- |
-| **👑 Admin / Owner** | `admin@bercocafe.com`<br>*(username: `admin`)* | `adminberco123` | • Dashboard Analitik & Statistik Penjualan<br>• Manajemen Resep & Kalkulasi HPP (Bahan Baku)<br>• Manajemen Inventori & Stok Real-time<br>• Manajemen Akun Staff & Pegawai<br>• Konfigurasi Pajak (PB1) & Skema Diskon<br>• Pencatatan Pengeluaran (Expenses) & Laporan PDF |
-| **💼 Staff / Kasir** | `nikita@bercocafe.com`<br>*(username: `nikita`)* | `123456` | • Sistem Point of Sales (POS)<br>• Manajemen Buka / Tutup Shift Kasir<br>• Pemrosesan & Penyelesaian Pesanan<br>• Preview & Cetak Struk (Receipt) Pelanggan |
-| **💼 Kasir Alternatif** | `dery@bercocafe.com`<br>`robin@bercocafe.com` | `123456` | • Akun kasir resmi tambahan untuk pengujian multi-kasir |
-| **👤 Customer Demo** | `user1@bercocafe.com`<br>*(username: `user1`)* | `password` | • Pemesanan Menu & Keranjang Belanja<br>• Riwayat Pesanan & Loyalty Quest / Redeem |
+| **👑 Admin / Owner** | `admin@bercocafe.com`<br>*(username: `admin`)* | Diatur `.env` (`SEED_ADMIN_PASSWORD`) | • Dashboard Analitik & Statistik Penjualan<br>• Manajemen Resep & Kalkulasi HPP (Bahan Baku)<br>• Manajemen Inventori & Stok Real-time<br>• Manajemen Akun Staff & Pegawai<br>• Konfigurasi Pajak (PB1) & Skema Diskon<br>• Pencatatan Pengeluaran (Expenses) & Laporan PDF |
+| **💼 Staff / Kasir** | `nikita@bercocafe.com`<br>*(username: `nikita`)* | Diatur `.env` (`SEED_CASHIER_PASSWORD`) | • Sistem Point of Sales (POS)<br>• Manajemen Buka / Tutup Shift Kasir<br>• Pemrosesan & Penyelesaian Pesanan<br>• Preview & Cetak Struk (Receipt) Pelanggan |
+| **💼 Kasir Alternatif** | `dery@bercocafe.com`<br>`robin@bercocafe.com` | Diatur `.env` (`SEED_CASHIER_PASSWORD`) | • Akun kasir resmi tambahan untuk pengujian multi-kasir |
+| **👤 Customer Demo** | `user1@bercocafe.com`<br>*(username: `user1`)* | Diatur `.env` (`SEED_CUSTOMER_PASSWORD`) | • Pemesanan Menu & Keranjang Belanja<br>• Riwayat Pesanan & Loyalty Quest / Redeem |
 
-> 💡 **Catatan:** Password di atas adalah *placeholder default* hasil seeding database untuk kebutuhan development/demo.
+> 💡 **Catatan:** README tidak mencantumkan nilai password aktif. Password akun seeding diambil dari environment dan **hanya diisi saat akun pertama dibuat**; menjalankan seeder ulang tidak menimpa password yang sudah diganti pengguna.
+
+### 🔑 Cara Mengatur Password Akun Seeding
+
+Sebelum menjalankan seeding, siapkan `.env` (jika belum ada, salin dari `.env.example`) dan atur password kuat untuk setiap peran:
+
+```dotenv
+# Jangan commit .env yang sudah diisi ke repository publik.
+# Ganti nilai berikut dengan password kuat milik lingkungan Anda.
+SEED_ADMIN_PASSWORD=ganti_password_admin_acak
+SEED_CASHIER_PASSWORD=ganti_password_kasir_acak
+SEED_CUSTOMER_PASSWORD=ganti_password_pelanggan_acak
+```
+
+Jika ingin membuat password acak, bisa menjalankan:
+
+```bash
+php -r "echo bin2hex(random_bytes(24)), PHP_EOL;"
+```
+
+Setelah `.env` diatur, jalankan seeding:
+
+```bash
+# Generate hanya akun pengguna (User & Role)
+php artisan db:seed --class=UserSeeder
+
+# Atau jalankan database migration beserta seluruh seeder lengkap:
+php artisan migrate:fresh --seed
+```
+
+Password tersebut hanya dipakai saat akun pertama dibuat. Untuk akun yang sudah ada, gunakan fitur ganti password (atau alat administrasi) — bukan penulisan ulang seeder.
 
 ### ⚙️ Cara Generate / Reset Akun Demo
 

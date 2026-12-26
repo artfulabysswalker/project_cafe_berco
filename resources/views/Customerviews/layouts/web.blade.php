@@ -120,6 +120,9 @@
         @yield('content')
     </main>
 
+    {{-- MODALS KHUSUS HALAMAN (misalnya modal topping keranjang) --}}
+    @yield('modals')
+
     {{-- GLOBAL FLOATING TOAST NOTIFICATION CONTAINER --}}
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
 

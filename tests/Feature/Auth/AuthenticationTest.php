@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Role;
 use App\Models\User;
 
 test('login screen can be rendered', function () {
@@ -10,6 +11,20 @@ test('login screen can be rendered', function () {
 
 test('users can authenticate using the login screen', function () {
     $user = User::factory()->create();
+
+    $response = $this->post('/login', [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticated();
+    // Akun tanpa role dianggap customer: tujuan login /menu (BUG-13).
+    $response->assertRedirect(route('menu.index', absolute: false));
+});
+
+test('admin dan kasir diarahkan ke dashboard setelah login', function () {
+    $role = Role::firstOrCreate(['role_name' => 'Cashier']);
+    $user = User::factory()->create(['id_role' => $role->id_role]);
 
     $response = $this->post('/login', [
         'email' => $user->email,
