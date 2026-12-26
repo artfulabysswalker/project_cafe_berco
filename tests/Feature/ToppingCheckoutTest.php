@@ -272,6 +272,10 @@ it('customer endpoint returns an empty list for a menu without toppings', functi
 });
 
 it('customer saves a topping and the cart subtotal includes its price', function () {
+    // Stabilkan jam agar diskon pagi otomatis (06:00-11:00) tidak membuat
+    // grand_total tidak deterministik pada jam jalannya uji.
+    Carbon::setTestNow('2026-12-26 14:00:00');
+
     $customer = berco_test_user('Customer');
     $menu = berco_test_menu('Americano', 20000);
     $topping = berco_test_topping($menu, 'Boba', true, [3000, 4000, 5000]);
