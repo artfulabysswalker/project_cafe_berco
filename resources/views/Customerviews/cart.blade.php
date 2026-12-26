@@ -55,7 +55,6 @@
         </div>
     </div>
 </div>
-
 {{-- Topping picker: one checkbox per available size --}}
 
 <script>
@@ -422,6 +421,16 @@ function saveToppings() {
                                                 <i class="fas fa-plus text-[9px]"></i>
                                             </button>
                                         </div>
+
+                                        {{-- Topping trigger (beverage only) --}}
+                                        @if($itemMenu->has_temperature_option)
+                                            <button type="button"
+                                                onclick="openToppingModal('{{ $itemKey }}', {{ $itemMenu->id_menu }})"
+                                                class="w-7 h-7 rounded-lg text-stone-400 hover:text-terracotta hover:bg-terracotta/10 flex items-center justify-center transition-colors"
+                                                title="Atur topping">
+                                                <i class="fas fa-pizza-slice text-xs"></i>
+                                            </button>
+                                        @endif
 
                                         {{-- Delete Button --}}
                                         <button type="button" 
