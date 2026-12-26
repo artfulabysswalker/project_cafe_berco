@@ -97,7 +97,7 @@
             'Long Black' => 'https://images.unsplash.com/photo-1511920170033-f8396924c348?q=80&w=600',
             'Cappuccino' => 'https://images.unsplash.com/photo-1534778101976-62847782c213?q=80&w=600',
             'Caffe Latte' => 'https://images.unsplash.com/photo-1570968915860-54d5c301fa9f?q=80&w=600',
-            'Magic' => 'https://images.unsplash.com/photo-1585494156145-1c60a4fe9d2b?q=80&w=600',
+            'Magic' => 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?q=80&w=600',
             'Kopi Susu Hazelnut' => 'https://images.unsplash.com/photo-1577968897966-3d4325b36b61?q=80&w=600',
             'Kopi Susu Caramel' => 'https://images.unsplash.com/photo-1517256064527-09c73fc73e38?q=80&w=600',
             'Kopi Susu Vanilla' => 'https://images.unsplash.com/photo-1541167760496-1628856ab772?q=80&w=600',
