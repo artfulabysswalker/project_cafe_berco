@@ -243,7 +243,20 @@ class OrderController extends Controller
 
         $validated = $request->validated();
 
-        // 1. Stock validation before creating order.
+        // 1. Topping availability before creating the order. A topping that has
+        // been deactivated or detached from the menu must never be charged:
+        // stop the checkout and ask the customer to reconfirm the selection.
+        $toppingIssues = app(CartSessionService::class)->getToppingIssues();
+
+        if ($toppingIssues !== []) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Beberapa topping di keranjang tidak tersedia: '.implode('; ', array_column($toppingIssues, 'message')).' Perbarui pilihan topping Anda sebelum checkout.',
+                'errors' => $toppingIssues,
+            ], 422);
+        }
+
+        // 2. Stock validation before creating order.
         // Stock is per menu, so aggregate all temperature variants (Hot + Ice)
         // per menu before comparing with the available stock.
         $stockByMenu = $cartItems->groupBy('menu_id');
@@ -336,8 +349,8 @@ class OrderController extends Controller
                 'note' => $item->note ?? null,
             ]);
 
-            // Snapshot every topping price at sale time so later catalogue
-            // price changes cannot alter a completed order.
+            // Snapshot every topping price, name and size at sale time so later
+            // catalogue changes cannot alter a completed order.
             foreach ($item->toppings ?? [] as $topping) {
                 OrderItemTopping::create([
                     'id_order_item' => $orderItem->id,
@@ -346,6 +359,8 @@ class OrderController extends Controller
                     'quantity' => $topping['addons'] ?? 1,
                     'unit' => $topping['unit'],
                     'harga' => $topping['price'],
+                    'nama_topping' => $topping['name'] ?? null,
+                    'ukuran' => $topping['size'] ?? null,
                 ]);
             }
 

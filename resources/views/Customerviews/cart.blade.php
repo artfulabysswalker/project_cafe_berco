@@ -63,6 +63,7 @@
 
 <script>
 let selectedMenuId = null;
+let selectedToppingSizeIds = [];
 let toppingModal = null;
 
 function getToppingModal() {
@@ -94,7 +95,8 @@ function setToppingSaving(saving) {
 function retryToppingLoad() {
     openToppingModal(
         document.getElementById('toppingCartItem').value,
-        selectedMenuId
+        selectedMenuId,
+        selectedToppingSizeIds
     );
 }
 
@@ -112,16 +114,23 @@ function renderToppingOptions(toppings) {
     }
 
     let html = '';
+    const selectedIds = new Set(selectedToppingSizeIds);
+    const availableIds = new Set();
 
     toppings.forEach(topping => {
         html += '<div class="border rounded p-3 mb-3">';
         html += `<h6 class="mb-2">${escapeHtml(topping.name)}</h6>`;
 
         topping.sizes.forEach(size => {
+            availableIds.add(Number(size.id));
+
+            // BUG-21: re-check the sizes that were saved for this cart item.
+            const isChecked = selectedIds.has(Number(size.id));
+
             html += `
                 <label class="border rounded p-2 d-flex justify-content-between align-items-center mb-2">
                     <span>
-                        <input type="checkbox" class="topping-size" value="${size.id}">
+                        <input type="checkbox" class="topping-size" value="${size.id}" ${isChecked ? 'checked' : ''}>
                         ${escapeHtml(size.size)} (${Number(size.quantity)} ${escapeHtml(size.unit)})
                     </span>
                     <strong>Rp ${Number(size.price).toLocaleString('id-ID')}</strong>
@@ -134,15 +143,27 @@ function renderToppingOptions(toppings) {
 
     list.innerHTML = html;
 
+    const unavailableSaved = selectedToppingSizeIds.filter(id => ! availableIds.has(id));
+
+    if (unavailableSaved.length > 0) {
+        list.insertAdjacentHTML('beforeend',
+            '<div class="alert alert-warning py-2 mb-0">' +
+            'Sebagian topping tersimpan tidak lagi tersedia. Lepas pilihan tersebut ' +
+            'atau perbarui pilihan topping sebelum checkout.' +
+            '</div>'
+        );
+    }
+
     if (saveBtn) {
         saveBtn.disabled = false;
         saveBtn.innerHTML = 'Save Toppings';
     }
 }
 
-function openToppingModal(cartItem, menuId) {
+function openToppingModal(cartItem, menuId, selectedSizeIds) {
     document.getElementById('toppingCartItem').value = cartItem;
     selectedMenuId = menuId;
+    selectedToppingSizeIds = (selectedSizeIds || []).map(Number);
 
     const list = document.getElementById('toppingList');
     const saveBtn = document.querySelector('#toppingModal .btn-warning');
@@ -297,6 +318,24 @@ function saveToppings() {
                     </div>
 
                     {{-- Items List --}}
+                    @php
+                        $unavailableToppings = collect($cartItems)->flatMap(function ($item) {
+                            return collect($item->toppings ?? [])
+                                ->filter(fn ($topping) => array_key_exists('available', $topping) && ! $topping['available'])
+                                ->map(fn ($topping) => $topping['name'].' ('.$topping['size'].') pada '.$item->name);
+                        })->values();
+                    @endphp
+
+                    @if($unavailableToppings->isNotEmpty())
+                        <div class="mx-5 mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                            <div class="font-bold mb-1">
+                                <i class="fas fa-triangle-exclamation mr-1"></i>Sebagian topping tidak tersedia
+                            </div>
+                            <div>{{ $unavailableToppings->implode('; ') }}.</div>
+                            <div class="mt-1">Perbarui pilihan topping sebelum checkout. Pesanan tidak akan dibuat sambil topping ini masih dipilih.</div>
+                        </div>
+                    @endif
+
                     <div class="divide-y divide-stone-100" id="cart-items-list">
                         @foreach($cartItems as $item)
                             @php
@@ -305,6 +344,14 @@ function saveToppings() {
                                 $itemImg = $item->image ?: ($itemMenu->image_url ?? 'https://images.unsplash.com/photo-1541167760496-1628856ab772?q=80&w=600');
                                 $isHot = ($item->temperature === 'Hot');
                                 $isIce = ($item->temperature === 'Ice' || $item->temperature === 'Cold');
+
+                                // BUG-21: carry the saved topping sizes into the
+                                // modal so renderToppingOptions() can check them.
+                                $selectedToppingSizeIds = collect($item->toppings ?? [])
+                                    ->pluck('id_topping_size')
+                                    ->filter(fn ($id) => $id !== null && $id !== '')
+                                    ->map(fn ($id) => (int) $id)
+                                    ->values();
                             @endphp
 
                             <div class="p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 cart-item-row"
@@ -368,7 +415,7 @@ function saveToppings() {
                                                     <i class="fas fa-layer-group text-[10px] mr-1"></i>Toppings
                                                 </span>
                                                 <button type="button"
-                                                        onclick="openToppingModal('{{ $itemKey }}', {{ $item->menu_id }})"
+                                                        onclick="openToppingModal('{{ $itemKey }}', {{ $itemMenu->id_menu }}, {{ json_encode($selectedToppingSizeIds->all()) }})"
                                                         class="text-[11px] font-mono font-semibold text-terracotta hover:underline">
                                                     {{ empty($item->toppings) ? 'Tambah topping' : 'Atur topping' }}
                                                 </button>
@@ -383,6 +430,9 @@ function saveToppings() {
                                                                 <span class="text-stone-400">
                                                                     ({{ $topping['size'] }}, {{ $topping['size_quantity'] }} {{ $topping['unit'] }})
                                                                 </span>
+                                                                @if(empty($topping['available']))
+                                                                    <span class="ml-1 rounded bg-amber-100 px-1 py-0.5 text-[10px] font-bold text-amber-900">tidak tersedia</span>
+                                                                @endif
                                                             </span>
                                                             <span class="text-ink">
                                                                 Rp {{ number_format($topping['price'] * $topping['addons'], 0, ',', '.') }}
@@ -429,7 +479,7 @@ function saveToppings() {
                                         {{-- Topping trigger (beverage only) --}}
                                         @if($itemMenu->has_temperature_option)
                                             <button type="button"
-                                                onclick="openToppingModal('{{ $itemKey }}', {{ $itemMenu->id_menu }})"
+                                                onclick="openToppingModal('{{ $itemKey }}', {{ $itemMenu->id_menu }}, {{ json_encode($selectedToppingSizeIds->all()) }})"
                                                 class="w-7 h-7 rounded-lg text-stone-400 hover:text-terracotta hover:bg-terracotta/10 flex items-center justify-center transition-colors"
                                                 title="Atur topping">
                                                 <i class="fas fa-pizza-slice text-xs"></i>

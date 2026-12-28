@@ -13,6 +13,8 @@ class OrderItemTopping extends Model
         'quantity',
         'unit',
         'harga',
+        'nama_topping',
+        'ukuran',
     ];
 
     protected $casts = [

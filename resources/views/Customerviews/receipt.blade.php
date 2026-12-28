@@ -89,7 +89,14 @@
                             @if($item->toppings?->isNotEmpty())
                                 <div style="font-size: 11px; color: #57534E; margin-top: 3px; padding-left: 8px; border-left: 2px solid #E7E5E4;">
                                     @foreach($item->toppings as $topping)
-                                        <div>+ {{ $topping->topping?->name ?? 'Topping' }} ({{ $topping->size?->size ?? 'Ukuran' }}) x{{ $topping->quantity }} — Rp {{ number_format($topping->harga * $topping->quantity, 0, ',', '.') }}</div>
+                                        @php
+                                            // Prefer the immutable snapshot written when the
+                                            // order was created; fall back to the catalogue
+                                            // for legacy rows without a snapshot.
+                                            $toppingName = $topping->nama_topping ?: ($topping->topping?->name ?: 'Topping');
+                                            $toppingSize = $topping->ukuran ?: ($topping->size?->size ?: 'Ukuran');
+                                        @endphp
+                                        <div>+ {{ $toppingName }} ({{ $toppingSize }}) x{{ $topping->quantity }} — Rp {{ number_format($topping->harga * $topping->quantity, 0, ',', '.') }}</div>
                                     @endforeach
                                 </div>
                             @endif

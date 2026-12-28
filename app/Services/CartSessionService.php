@@ -171,6 +171,7 @@ class CartSessionService
     {
         $lines = [];
         $total = 0.0;
+        $menuId = (int) ($rawItem['menu_id'] ?? 0);
 
         foreach ($rawItem['toppings'] ?? [] as $line) {
             $size = $sizeModels->get((int) ($line['id_topping_size'] ?? 0));
@@ -181,6 +182,16 @@ class CartSessionService
                 continue;
             }
 
+            $topping = $size->topping;
+
+            // A topping is only purchasable when it is active and still
+            // linked to the menu of this cart item. Keep the line (and its
+            // price) visible so the customer sees why checkout is blocked,
+            // but flag it so it can never be charged silently.
+            $isAvailable = $topping !== null
+                && (bool) $topping->is_available
+                && $topping->menus()->where('menus.id_menu', $menuId)->exists();
+
             $addons = max(1, (int) ($line['addons'] ?? 1));
             $price = (float) $size->price;
             $lineTotal = round($price * $addons, 2);
@@ -190,17 +201,49 @@ class CartSessionService
             $lines[] = [
                 'id_topping' => (int) $size->topping_id,
                 'id_topping_size' => (int) $size->id,
-                'name' => $size->topping?->name ?? (string) ($line['name'] ?? 'Topping'),
+                'name' => $topping?->name ?? (string) ($line['name'] ?? 'Topping'),
                 'size' => $size->size,
                 'size_quantity' => (float) $size->quantity,
                 'unit' => $size->unit,
                 'price' => $price,
                 'addons' => $addons,
                 'line_total' => $lineTotal,
+                'available' => $isAvailable,
             ];
         }
 
         return [$lines, round($total, 2)];
+    }
+
+    /**
+     * Return every topping line in the session cart that is no longer valid:
+     * inactive or no longer linked to its menu. An empty array means the cart
+     * is safe to checkout.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getToppingIssues(): array
+    {
+        $issues = [];
+
+        foreach ($this->getCartItems() as $item) {
+            foreach ($item->toppings as $line) {
+                if (! empty($line['available'])) {
+                    continue;
+                }
+
+                $issues[] = [
+                    'item_key' => $item->cart_item_key,
+                    'item_name' => $item->name,
+                    'topping_name' => $line['name'],
+                    'size' => $line['size'],
+                    'price' => (float) $line['price'],
+                    'message' => "Topping {$line['name']} ({$line['size']}) pada {$item->name} tidak tersedia.",
+                ];
+            }
+        }
+
+        return $issues;
     }
 
     /**
@@ -268,6 +311,12 @@ class CartSessionService
 
         $unitPrice = (float) $menu->getPriceForTemperature($normTemp);
 
+        // When the same menu variant is added again (for example from the
+        // menu page) the existing item is merged instead of being replaced.
+        // Keep the toppings that were already selected so a repeated add does
+        // not silently drop them (BUG-22).
+        $existingToppings = $cart[$itemKey]['toppings'] ?? [];
+
         $cart[$itemKey] = [
             'id' => $itemKey,
             'cart_item_key' => $itemKey,
@@ -283,7 +332,7 @@ class CartSessionService
             'category' => $menu->categoryRelation?->nama_kategori ?? $menu->category ?? 'Menu',
             'series' => $menu->series,
             'stok' => $availableStock,
-            'toppings' => [],
+            'toppings' => $existingToppings,
         ];
 
         Session::put(self::SESSION_KEY, $cart);
