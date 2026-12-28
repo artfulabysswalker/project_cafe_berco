@@ -5,8 +5,8 @@ use App\Models\Meja;
 use App\Models\Role;
 use App\Models\TableQrCode;
 use App\Models\User;
-use App\Services\QrCodeService;
 use App\Services\QRCode\QrCodeRenderer;
+use App\Services\QrCodeService;
 use BaconQrCode\Common\ErrorCorrectionLevel;
 use BaconQrCode\Encoder\Encoder;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
@@ -385,10 +385,11 @@ test('failed rendering leaves no orphan png behind', function () {
     $this->actingAs(adminUser());
     $meja = Meja::factory()->create();
 
-    app()->instance(QrCodeRenderer::class, new class extends QrCodeRenderer {
+    app()->instance(QrCodeRenderer::class, new class extends QrCodeRenderer
+    {
         public function generatePng(string $data, string $relativePath, array $options = []): array
         {
-            throw new \RuntimeException('Simulated render failure');
+            throw new RuntimeException('Simulated render failure');
         }
     });
 
@@ -469,58 +470,45 @@ test('the stored png really encodes the signed url', function () {
     file_put_contents($tmpSvg, $svg);
 
     $magickCandidates = array_unique(array_filter(array_merge(
-        [config('qrcode.magick_path')],
+        [config('qrcode.magick_path'), env('MAGICK_PATH')],
         (array) config('qrcode.magick_fallbacks', [])
     )));
     $magick = null;
     foreach ($magickCandidates as $candidate) {
+        $resolvedPath = null;
+
         if (str_contains($candidate, '/')) {
             if (is_file($candidate) && is_executable($candidate)) {
-                $magick = $candidate;
-                break;
+                $resolvedPath = $candidate;
             }
         } else {
-            exec('command -v '.escapeshellarg($candidate).' 2>/dev/null', $candidatePath, $candidateCode);
-            if ($candidateCode === 0 && ! empty($candidatePath)) {
-                $magick = $candidate;
-                break;
+            $resolvedPaths = [];
+            exec('command -v '.escapeshellarg($candidate).' 2>/dev/null', $resolvedPaths, $candidateCode);
+            if ($candidateCode === 0 && ! empty($resolvedPaths)) {
+                $resolvedPath = trim($resolvedPaths[0]);
             }
         }
-    }
 
-    $magicCandidates = array_unique(array_filter(array_merge(
-        [config('qrcode.magick_path')],
-        (array) config('qrcode.magick_fallbacks', [])
-    )));
-    $magick = null;
-    foreach ($magicCandidates as $candidate) {
-        if (str_contains($candidate, '/')) {
-            if (is_file($candidate) && is_executable($candidate)) {
-                $magick = $candidate;
-                break;
-            }
-        } else {
-            exec('command -v '.escapeshellarg($candidate).' 2>/dev/null', $candidatePath, $candidateCode);
-            if ($candidateCode === 0 && ! empty($candidatePath)) {
-                $magick = $candidate;
-                break;
-            }
+        if (! $resolvedPath) {
+            continue;
+        }
+
+        // Windows ships a System32 convert.exe that is not ImageMagick; only
+        // accept a binary that actually identifies itself as ImageMagick.
+        exec(escapeshellarg($resolvedPath).' --version 2>&1', $versionOut, $versionCode);
+        if ($versionCode === 0 && str_contains(implode(' ', $versionOut), 'ImageMagick')) {
+            $magick = $resolvedPath;
+            break;
         }
     }
 
     if (! $magick) {
-        if (file_exists($tmpSvg)) {
-            unlink($tmpSvg);
-        }
-        if (file_exists($tmpPng)) {
-            unlink($tmpPng);
-        }
-
-        $this->markTestSkipped('PRASYARAT TIDAK TERPENUHI: ImageMagick/rsvg-convert tidak tersedia. Pasang ImageMagick dan librsvg2-bin (rsvg-convert) agar test perbandingan PNG berjalan.');
+        $this->markTestSkipped('ImageMagick tidak tersedia di environment ini; perbandingan PNG tidak dapat dijalankan.');
     }
 
     try {
-        $isMagickV7 = basename($magick) === 'magick';
+        $isMagickV7 = str_contains(strtolower(basename($magick)), 'magick')
+            && ! str_contains(strtolower(basename($magick)), 'convert');
         $magickCommand = escapeshellarg($magick);
         $convertCommand = $magickCommand.($isMagickV7 ? ' convert' : '');
 

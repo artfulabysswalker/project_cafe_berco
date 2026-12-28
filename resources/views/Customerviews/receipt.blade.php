@@ -86,6 +86,13 @@
                                     📝 {{ $item->note }}
                                 </div>
                             @endif
+                            @if($item->toppings?->isNotEmpty())
+                                <div style="font-size: 11px; color: #57534E; margin-top: 3px; padding-left: 8px; border-left: 2px solid #E7E5E4;">
+                                    @foreach($item->toppings as $topping)
+                                        <div>+ {{ $topping->topping?->name ?? 'Topping' }} ({{ $topping->size?->size ?? 'Ukuran' }}) x{{ $topping->quantity }} — Rp {{ number_format($topping->harga * $topping->quantity, 0, ',', '.') }}</div>
+                                    @endforeach
+                                </div>
+                            @endif
                             <span class="item-qty">x{{ $item->quantity }}</span>
                         </div>
                         <span class="item-price">Rp {{ number_format($item->subtotal ?? 0, 0, ',', '.') }}</span>

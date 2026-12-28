@@ -76,8 +76,8 @@
                     <div class="order-items">
                         @foreach($cartItems as $item)
                             @php
-                                $itemPrice = $item->price ?? ($item->unit_price ?? $item->menu->getPriceForTemperature($item->temperature ?? null));
-                                $itemSubtotal = $itemPrice * $item->quantity;
+                                $itemSubtotal = $item->subtotal
+                                    ?? (($item->price ?? $item->menu->getPriceForTemperature($item->temperature ?? null)) * $item->quantity);
                             @endphp
                             <div class="summary-item">
                                 <div class="item-info">
@@ -92,6 +92,13 @@
                                     @if(!empty($item->note))
                                         <div style="font-size: 11px; color: #78716C; margin-top: 2px;">
                                             📝 {{ $item->note }}
+                                        </div>
+                                    @endif
+                                    @if(!empty($item->toppings))
+                                        <div style="font-size: 11px; color: #57534E; margin-top: 2px;">
+                                            @foreach($item->toppings as $topping)
+                                                <div>+ {{ $topping['name'] }} ({{ $topping['size'] }}) — Rp {{ number_format($topping['price'] * $topping['addons'], 0, ',', '.') }}</div>
+                                            @endforeach
                                         </div>
                                     @endif
                                     <span class="item-qty">x{{ $item->quantity }}</span>

@@ -3,24 +3,27 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-
 
 class ToppingSize extends Model
 {
     protected $fillable = [
-        'id_topping',
+        'topping_id',
         'size',
         'quantity',
         'unit',
-        'harga',
+        'price',
+    ];
+
+    protected $casts = [
+        'quantity' => 'decimal:2',
+        'price' => 'decimal:2',
     ];
 
     public function topping()
     {
         return $this->belongsTo(
             Topping::class,
-            'id_topping'
+            'topping_id'
         );
     }
 }

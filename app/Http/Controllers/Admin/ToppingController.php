@@ -3,9 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Topping;
-use App\Models\ToppingSize;
 use App\Models\Menu;
+use App\Models\Topping;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -13,6 +12,32 @@ use Illuminate\Validation\Rule;
 
 class ToppingController extends Controller
 {
+    /**
+     * Validation rules for both create and update.
+     *
+     * All size rules live in one set so a single failed request reports every
+     * error (name, quantities, units and prices) instead of stopping early.
+     */
+    protected function validationRules(): array
+    {
+        $rules = [
+            'name' => ['required', 'string', 'max:255'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'is_available' => ['nullable', 'boolean'],
+            'menu_ids' => ['nullable', 'array'],
+            'menu_ids.*' => ['integer', 'exists:menus,id_menu'],
+        ];
+
+        foreach (['small', 'medium', 'large'] as $size) {
+            $rules["sizes.$size"] = ['required', 'array'];
+            $rules["sizes.$size.quantity"] = ['required', 'numeric', 'min:0.01'];
+            $rules["sizes.$size.unit"] = ['required', Rule::in(['g', 'ml'])];
+            $rules["sizes.$size.price"] = ['required', 'numeric', 'min:0'];
+        }
+
+        return $rules;
+    }
+
     public function index()
     {
         $toppings = Topping::with('sizes')
@@ -32,25 +57,7 @@ class ToppingController extends Controller
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'is_available' => ['nullable', 'boolean'],
-            'menu_ids' => ['nullable', 'array'],
-            'menu_ids.*' => ['integer', 'exists:menus,id_menu'],
-            'sizes' => ['required', 'array'],
-            'sizes.small' => ['required', 'array'],
-            'sizes.medium' => ['required', 'array'],
-            'sizes.large' => ['required', 'array'],
-        ]);
-
-        foreach (['small', 'medium', 'large'] as $size) {
-            $request->validate([
-                "sizes.$size.quantity" => ['required', 'numeric', 'min:0.01'],
-                "sizes.$size.unit" => ['required', Rule::in(['g', 'ml'])],
-                "sizes.$size.price" => ['required', 'numeric', 'min:0'],
-            ]);
-        }
+        $request->validate($this->validationRules());
 
         DB::transaction(function () use ($request) {
             $topping = Topping::create([
@@ -88,21 +95,7 @@ class ToppingController extends Controller
 
     public function update(Request $request, Topping $topping)
     {
-        $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'is_available' => ['nullable', 'boolean'],
-            'menu_ids' => ['nullable', 'array'],
-            'menu_ids.*' => ['integer', 'exists:menus,id_menu'],
-        ]);
-
-        foreach (['small', 'medium', 'large'] as $size) {
-            $request->validate([
-                "sizes.$size.quantity" => ['required', 'numeric', 'min:0.01'],
-                "sizes.$size.unit" => ['required', Rule::in(['g', 'ml'])],
-                "sizes.$size.price" => ['required', 'numeric', 'min:0'],
-            ]);
-        }
+        $request->validate($this->validationRules());
 
         DB::transaction(function () use ($request, $topping) {
             $image = $topping->image;
@@ -156,7 +149,7 @@ class ToppingController extends Controller
     public function toggleAvailability(Topping $topping)
     {
         $topping->update([
-            'is_available' => !$topping->is_available,
+            'is_available' => ! $topping->is_available,
         ]);
 
         return back()->with('success', 'Topping availability updated.');
