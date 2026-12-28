@@ -1,0 +1,71 @@
+{
+  "runAt": "2026-12-27T10:11:00.268Z",
+  "baseUrl": "http://127.0.0.1:8000",
+  "results": [
+    {
+      "id": "E2E-01",
+      "status": "Pass",
+      "http": {
+        "home": 200,
+        "menu": 200
+      },
+      "forms": 2,
+      "images": 70,
+      "errors": [
+        "requestfailed: https://images.unsplash.com/photo-1559050356-971c3d5d5435?q=80&w=600&auto=format&fit=crop net::ERR_BLOCKED_BY_ORB",
+        "requestfailed: https://images.unsplash.com/photo-1572442389015-76f3a5195a3c?q=80&w=600&auto=format&fit=crop net::ERR_BLOCKED_BY_ORB"
+      ],
+      "screenshot": "e2e-01-home.png / e2e-01-menu.png"
+    },
+    {
+      "id": "E2E-02",
+      "status": "Pass",
+      "http": {
+        "dashboard": 200,
+        "analytics": 200
+      },
+      "errors": [
+        "requestfailed: http://127.0.0.1:8000/_boost/browser-logs net::ERR_ABORTED"
+      ],
+      "screenshot": "e2e-02-admin-dashboard.png / e2e-02-admin-analytics.png"
+    },
+    {
+      "id": "E2E-03",
+      "status": "Pass",
+      "http": {
+        "dashboard": 200,
+        "orders": 200
+      },
+      "ordersUrl": "/admin/orders",
+      "errors": [],
+      "screenshot": "e2e-03-cashier-dashboard.png / e2e-03-cashier-orders.png"
+    },
+    {
+      "id": "E2E-04",
+      "status": "Pass",
+      "orderId": "10",
+      "orderUrl": "http://127.0.0.1:8000/order/10/waiting",
+      "http": {
+        "checkout": 200,
+        "receipt": 200
+      },
+      "errors": [],
+      "screenshot": "e2e-04-cart.png / e2e-04-confirmation.png / e2e-04-receipt.png"
+    },
+    {
+      "id": "E2E-05",
+      "status": "Pass",
+      "http": {
+        "login": "http://127.0.0.1:8000/login"
+      },
+      "errors": [],
+      "screenshot": "e2e-05-login-error.png"
+    },
+    {
+      "id": "E2E-06",
+      "status": "Fail",
+      "error": "protected dashboard did not redirect to login: http://127.0.0.1:8000/dashboard",
+      "errors": []
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "runAt": "2026-12-27T17:17:56+0700",
+  "baseUrl": "http://127.0.0.1:8000/menu",
+  "tool": "Python urllib/thread pool, read-only GET /menu",
+  "note": "Avg/P95 dihitung dari request berhasil; error terpisah. Load avg (1m) pada Windows diambil dari Processor Queue Length sebagai pengganti load average Linux.",
+  "scenarios": [
+    {
+      "users": 10,
+      "total_requests": 200,
+      "completed_ok": 200,
+      "errors": 0,
+      "error_pct": 0.0,
+      "duration_s": 62.228,
+      "avg_ms": 3040.74,
+      "p95_ms": 3248.51,
+      "req_per_s": 3.21,
+      "queue_samples": 29,
+      "queue_avg": 0.21,
+      "queue_max": 2.0,
+      "min_ms": 346.55,
+      "max_ms": 3302.69,
+      "id": "PT-01"
+    },
+    {
+      "users": 30,
+      "total_requests": 400,
+      "completed_ok": 400,
+      "errors": 0,
+      "error_pct": 0.0,
+      "duration_s": 125.993,
+      "avg_ms": 9104.73,
+      "p95_ms": 9784.55,
+      "req_per_s": 3.17,
+      "queue_samples": 58,
+      "queue_avg": 0.02,
+      "queue_max": 1.0,
+      "min_ms": 336.65,
+      "max_ms": 9915.37,
+      "id": "PT-02"
+    },
+    {
+      "users": 50,
+      "total_requests": 600,
+      "completed_ok": 600,
+      "errors": 0,
+      "error_pct": 0.0,
+      "duration_s": 193.395,
+      "avg_ms": 15460.03,
+      "p95_ms": 17344.33,
+      "req_per_s": 3.1,
+      "queue_samples": 88,
+      "queue_avg": 0.17,
+      "queue_max": 10.0,
+      "min_ms": 339.83,
+      "max_ms": 17885.94,
+      "id": "PT-03"
+    }
+  ]
+}

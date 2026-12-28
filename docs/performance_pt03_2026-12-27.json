@@ -1,0 +1,17 @@
+{
+  "users": 50,
+  "total_requests": 600,
+  "completed_ok": 600,
+  "errors": 0,
+  "error_pct": 0.0,
+  "duration_s": 193.395,
+  "avg_ms": 15460.03,
+  "p95_ms": 17344.33,
+  "req_per_s": 3.1,
+  "queue_samples": 88,
+  "queue_avg": 0.17,
+  "queue_max": 10.0,
+  "min_ms": 339.83,
+  "max_ms": 17885.94,
+  "id": "PT-03"
+}

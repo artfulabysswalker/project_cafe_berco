@@ -1,0 +1,15 @@
+{
+  "id": "E2E-06",
+  "status": "Fail",
+  "afterLogoutUrl": "http://127.0.0.1:8000/",
+  "afterLogoutShowsGuest": true,
+  "backUrl": "http://127.0.0.1:8000/menu",
+  "backRestoresProtectedPage": true,
+  "dashboardStatus": 200,
+  "dashboardUrl": "http://127.0.0.1:8000/dashboard",
+  "dashboardShowsGuest": true,
+  "dashboardShowsManagement": true,
+  "errors": [],
+  "screenshots": "e2e-06-logout-home.png / e2e-06-back.png / e2e-06-dashboard-guest.png",
+  "note": "Logout berhasil (halaman root menampilkan Guest), tetapi tombol Back mengembalikan halaman /menu dari cache dan akses langsung /dashboard mengembalikan dashboard Guest 200, bukan redirect ke /login."
+}
